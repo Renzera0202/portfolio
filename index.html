@@ -121,6 +121,61 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
 #client-center-content[hidden]{display:none!important}
 @media(max-width:520px){.client-lock-input{flex-direction:column}.client-lock-input button{padding:13px}}
 
+
+/* Renzera 2026 visual refresh — preserves existing sections and widget behavior */
+:root{
+ --bg:#f7f8ff;--paper:#ffffff;--ink:#17233d;--muted:#737d91;--line:#e6e9f3;
+ --orange:#8b9fe8;--blue:#a9c4f5;--lav:#c9c4f4;--green:#a8d7cb;
+ --sidebar:252px;--shadow:0 18px 48px rgba(53,68,112,.09)
+}
+html{scroll-behavior:smooth;scroll-padding-top:88px}
+body{background:radial-gradient(ellipse at 78% 0%,rgba(207,211,255,.25),transparent 34%),#f7f8ff;color:#202b46}
+body:before,body:after{border-color:rgba(151,166,218,.16);border-radius:48px}
+.sidebar{background:rgba(250,251,255,.94);border-right:1px solid #e6e9f5;box-shadow:8px 0 35px rgba(55,72,120,.035)}
+.avatar{border:5px solid #fff;box-shadow:0 12px 32px rgba(132,151,218,.25)}
+.profile h2{letter-spacing:-.025em}
+.nav a{border:1px solid transparent}
+.nav a:hover,.nav a.active{background:linear-gradient(110deg,#fff,#f0f3ff);border-color:#e7eafd;box-shadow:0 7px 18px rgba(88,105,165,.08)}
+.nav a.active i,.nav a:hover i{color:#758bd5}
+.contact-btn{background:linear-gradient(115deg,#536eaf,#8d8cce);box-shadow:0 9px 22px rgba(92,111,180,.22)}
+.contact-btn:hover{box-shadow:0 13px 27px rgba(92,111,180,.3)}
+.eyebrow{color:#7186c6}
+.hero h1{color:#1b2948;letter-spacing:-.06em}
+.hero p{color:#707b92;line-height:1.8}
+.toolbar{background:linear-gradient(110deg,#fff 0%,#f1f4ff 58%,#f5f0ff 100%);border-color:#e4e8f6}
+.tool-intro small{color:#7e8ec9}.tool i{color:#8198d8}.tool:nth-child(3n) i{color:#a28bd4}
+.dashboard{background:linear-gradient(130deg,rgba(255,255,255,.96),rgba(230,237,255,.88) 62%,rgba(242,237,255,.82));border-color:#e3e8f7;box-shadow:0 22px 55px rgba(77,94,151,.11)}
+.panel,.info-card,.testimonial-card,.timeline article{background:rgba(255,255,255,.96);border-color:#e8ebf5;box-shadow:0 8px 24px rgba(48,64,109,.045)}
+.panel:hover,.info-card:hover,.testimonial-card:hover{border-color:#cbd5f5;box-shadow:0 18px 35px rgba(64,81,140,.12)}
+.panel.projects{border-color:#d8def6}
+.panel-icon{background:#eef1ff;color:#7187d0}
+.panel h2,.section-title h2,.info-card h3,.timeline h3{color:#202d4a}
+.panel p,.section-title p,.info-card p,.timeline p{color:#778198}
+.project-preview{background:linear-gradient(145deg,#26365c,#7588c5 65%,#b8a9df);box-shadow:0 12px 26px rgba(51,66,112,.2)}
+.project-preview:after{letter-spacing:.06em}
+.about-art{background:linear-gradient(140deg,#f2f4ff,#e8e2fb);color:#8796d1}
+.mini-tags span,.tool-chip{background:#f7f8ff;border-color:#e8ebf7;color:#697694}
+.tool-chip i,.service-row i,.contact-lines i{color:#8294d1}
+.career-dots span{background:linear-gradient(90deg,#a9c4f5,#c9c4f4)}
+.testimonial-stars{color:#d7a75b}
+.testimonial-avatar{background:linear-gradient(135deg,#e7edff,#eee6ff);color:#6479bd}
+.contact-panel{background:linear-gradient(115deg,#fff,#f0f3ff 65%,#f5f0ff);border-color:#e3e8f6}
+.-note{border-color:#e0e5f7;background:#f5f6ff;color:#7486c5}
+#progress{background:linear-gradient(90deg,#91a9e8,#b8b6ee,#d5c8f3);box-shadow:0 0 13px #aeb9ee}
+.dock-btn{border-color:#e4e8f5;background:rgba(255,255,255,.97);box-shadow:0 9px 28px rgba(52,68,119,.13)}
+.dock-btn i{color:#8295d4}
+.productivity-panel{border-color:#e4e8f5;box-shadow:0 24px 65px rgba(36,49,91,.2)}
+.widget-action{background:linear-gradient(115deg,#536eaf,#8d8cce)}
+.widget-login input:focus,.note-area:focus,.event-title:focus{border-color:#9aabe4;box-shadow:0 0 0 3px #aeb9ee30}
+@media(max-width:760px){
+ body{background:radial-gradient(ellipse at 80% 0%,rgba(207,211,255,.28),transparent 38%),#f7f8ff}
+ .sidebar{background:rgba(250,251,255,.97);border-bottom:1px solid #e5e9f5;box-shadow:0 8px 25px rgba(55,72,120,.06)}
+ .nav{background:#fafbff;border-top:1px solid #e7eaf5}
+ .nav a.active{background:#eef1ff}
+ main{padding-top:30px}
+}
+@media(prefers-reduced-motion:reduce){.ticker-track{animation:none}}
+
 </style>
 </head>
 <body>
