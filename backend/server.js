@@ -12,7 +12,7 @@ import crypto from "node:crypto";
 const app = express();
 app.disable("x-powered-by");
 app.use(helmet());
-app.use(express.json({ limit: "40kb" }));
+app.use(express.json({ limit: "150kb" }));
 
 const allowedOrigin = process.env.FRONTEND_ORIGIN;
 
@@ -1172,6 +1172,80 @@ app.post("/api/assistant", apiLimiter, async (req, res) => {
     return res.status(500).json({
       error: error.message || "AI assistant is currently unavailable."
     });
+  }
+});
+
+
+// ============================================
+// PRIVATE WORKSTATION DATA (OWNER ONLY)
+// ============================================
+// Protected by the existing owner JWT. Data is stored in the
+// app-created portfolio-workstation.json file in the owner's Drive.
+async function workstationDriveFile(authClient) {
+  const drive = google.drive({ version: "v3", auth: authClient });
+  const found = await drive.files.list({
+    q: "name='portfolio-workstation.json' and trashed=false",
+    spaces: "drive",
+    fields: "files(id,name)",
+    pageSize: 1
+  });
+  return { drive, file: found.data.files?.[0] || null };
+}
+
+app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
+  try {
+    const authClient = await googleAuth();
+    const { drive, file } = await workstationDriveFile(authClient);
+    if (!file) return res.json({ tasks: [], leads: [], notes: [] });
+    const response = await drive.files.get(
+      { fileId: file.id, alt: "media" },
+      { responseType: "text" }
+    );
+    let data = {};
+    try { data = JSON.parse(response.data || "{}"); } catch { data = {}; }
+    res.json({
+      tasks: Array.isArray(data.tasks) ? data.tasks : [],
+      leads: Array.isArray(data.leads) ? data.leads : [],
+      notes: Array.isArray(data.notes) ? data.notes : []
+    });
+  } catch (error) {
+    console.error("Workstation data load failed:", error.message);
+    res.status(502).json({ error: "Could not load workstation data from Google Drive. Check the Google Drive connection." });
+  }
+});
+
+app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
+  try {
+    const data = req.body || {};
+    const validArray = key => Array.isArray(data[key]) && data[key].length <= 500;
+    if (!validArray("tasks") || !validArray("leads") || !validArray("notes")) {
+      return res.status(400).json({ error: "Workstation data must contain task, lead, and note lists of up to 500 items each." });
+    }
+    const payload = JSON.stringify({
+      tasks: data.tasks,
+      leads: data.leads,
+      notes: data.notes,
+      updatedAt: new Date().toISOString()
+    });
+    if (payload.length > 120000) {
+      return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    }
+    const authClient = await googleAuth();
+    const { drive, file } = await workstationDriveFile(authClient);
+    const media = { mimeType: "application/json", body: payload };
+    if (file) {
+      await drive.files.update({ fileId: file.id, media, fields: "id,name" });
+    } else {
+      await drive.files.create({
+        requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" },
+        media,
+        fields: "id,name"
+      });
+    }
+    res.json({ ok: true, updatedAt: new Date().toISOString() });
+  } catch (error) {
+    console.error("Workstation data save failed:", error.message);
+    res.status(502).json({ error: "Could not save workstation data to Google Drive. Check the Google Drive connection." });
   }
 });
 
