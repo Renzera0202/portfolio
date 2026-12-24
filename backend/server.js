@@ -1249,6 +1249,64 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
   }
 });
 
+
+/* Workstation Calendar: owner-password session + server-side Google refresh token. */
+app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
+  try {
+    const month = String(req.query.month || "");
+    if (!/^\\d{4}-\\d{2}$/.test(month)) return res.status(400).json({ error: "Choose a valid calendar month." });
+    const [year, mon] = month.split("-").map(Number);
+    const start = new Date(Date.UTC(year, mon - 1, 1));
+    const end = new Date(Date.UTC(year, mon, 1));
+    const calendar = google.calendar({ version: "v3", auth: await googleAuth() });
+    const result = await calendar.events.list({
+      calendarId: "primary", timeMin: start.toISOString(), timeMax: end.toISOString(),
+      singleEvents: true, orderBy: "startTime", maxResults: 250
+    });
+    const events = (result.data.items || []).map(ev => ({
+      id: ev.id, title: ev.summary || "(Untitled event)",
+      date: ev.start?.date || (ev.start?.dateTime ? ev.start.dateTime.slice(0, 10) : "")
+    })).filter(ev => ev.id && ev.date);
+    res.json({ events });
+  } catch (error) {
+    console.error("Workstation Calendar load failed:", error.message);
+    res.status(502).json({ error: "Google Calendar could not load. Check the Google account connection in Render." });
+  }
+});
+
+app.post("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
+  try {
+    const { date, title } = req.body || {};
+    if (typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+        typeof title !== "string" || !title.trim() || title.length > 120) {
+      return res.status(400).json({ error: "Enter a valid date and event title (maximum 120 characters)." });
+    }
+    const next = new Date(date + "T00:00:00Z");
+    next.setUTCDate(next.getUTCDate() + 1);
+    const calendar = google.calendar({ version: "v3", auth: await googleAuth() });
+    const result = await calendar.events.insert({
+      calendarId: "primary",
+      requestBody: { summary: title.trim(), start: { date }, end: { date: next.toISOString().slice(0, 10) } }
+    });
+    res.json({ ok: true, id: result.data.id });
+  } catch (error) {
+    console.error("Workstation Calendar create failed:", error.message);
+    res.status(502).json({ error: "Google Calendar could not save this event." });
+  }
+});
+
+app.delete("/api/workstation/calendar/:id", apiLimiter, auth, async (req, res) => {
+  try {
+    if (!/^[a-zA-Z0-9_@.-]{5,300}$/.test(req.params.id)) return res.status(400).json({ error: "Invalid calendar event." });
+    const calendar = google.calendar({ version: "v3", auth: await googleAuth() });
+    await calendar.events.delete({ calendarId: "primary", eventId: req.params.id });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Workstation Calendar delete failed:", error.message);
+    res.status(502).json({ error: "Google Calendar could not delete this event." });
+  }
+});
+
 // ============================================
 // NOT FOUND
 // ============================================
