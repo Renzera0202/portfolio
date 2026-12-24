@@ -4,7 +4,6 @@ import helmet from "helmet";
 import cors from "cors";
 import rateLimit from "express-rate-limit";
 import jwt from "jsonwebtoken";
-import bcrypt from "bcryptjs";
 import { google } from "googleapis";
 import "dotenv/config";
 import crypto from "node:crypto";
@@ -95,9 +94,12 @@ app.get("/health", (_req, res) => {
 
 app.post("/api/login", loginLimiter, async (req, res) => {
   const password = String(req.body?.password || "");
-  const hash = requireEnv("OWNER_PASSWORD_HASH");
-
-  const valid = await bcrypt.compare(password, hash);
+  const configuredPassword = requireEnv("OWNER_PASSWORD");
+  const submitted = Buffer.from(password, "utf8");
+  const expected = Buffer.from(configuredPassword, "utf8");
+  const valid =
+    submitted.length === expected.length &&
+    crypto.timingSafeEqual(submitted, expected);
 
   if (!valid) {
     return res.status(401).json({
