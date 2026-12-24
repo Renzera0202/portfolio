@@ -317,16 +317,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
   </section>
 
   <section class="section-block reveal" id="client-center">
-    <div class="section-title"><span class="eyebrow">Private resource library</span><h2>Client Center</h2><p>Unlock a growing collection of editable client onboarding documents, Excel trackers, customer communication templates, and workflow checklists.</p></div>
-    <form class="client-lock-card" id="client-center-form">
-      <label for="client-center-password">Client Center access password</label>
-      <div class="client-lock-input">
-        <input id="client-center-password" type="password" placeholder="Enter password to view templates" autocomplete="current-password" required>
-        <button type="submit">Unlock resources <i class="fa-solid fa-lock-open"></i></button>
-      </div>
-      <p id="client-center-error" role="alert" aria-live="polite"></p>
-    </form>
-    <div id="client-center-content" hidden>
+    <div class="section-title"><span class="eyebrow">Public resource library</span><h2>Client Center</h2><p>Explore and download editable client onboarding documents, Excel trackers, customer communication templates, and workflow checklists.</p></div>
     <div class="cards">
       <article class="info-card"><i class="fa-solid fa-file-signature"></i><h3>VA Service Agreement</h3><p>General service terms, scope, schedule, payment, confidentiality, ownership, and signatures.</p><p><a href="assets/client-documents/va-service-agreement.html" download><b>Download editable template →</b></a></p></article>
       <article class="info-card"><i class="fa-solid fa-shield-halved"></i><h3>NDA / Confidentiality</h3><p>Template to define how non-public business and client information is protected.</p><p><a href="assets/client-documents/confidentiality-nda.html" download><b>Download editable template →</b></a></p></article>
@@ -338,8 +329,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
       <article class="info-card"><i class="fa-solid fa-envelope-open-text"></i><h3>Customer Email Templates</h3><p>Copy-ready examples for inquiries, follow-ups, appointments, complaints, outreach, and daily updates.</p><p><a href="assets/client-documents/customer-email-templates.html"><b>Open email template pack →</b></a></p></article>
       <article class="info-card"><i class="fa-solid fa-list-check"></i><h3>VA SOP Checklist Pack</h3><p>Printable checklists for inbox management, scheduling, records, customer support, and onboarding.</p><p><a href="assets/client-documents/sop-checklist-pack.html"><b>Open SOP checklist pack →</b></a></p></article>
     </div>
-    <p style="font-size:.76rem;color:#7b8190;margin-top:14px">Privacy reminder: never upload signed contracts, completed client forms, invoices, passwords, or confidential client information to this public page. These are blank templates only. Contract and NDA templates are general starting points, not legal advice. The password prompt is a visual gate only; files hosted on public GitHub Pages are not securely private.</p>
-    </div>
+    <p style="font-size:.76rem;color:#7b8190;margin-top:14px">Privacy reminder: these are public, blank templates. Do not upload signed contracts, completed client forms, invoices, passwords, or confidential client information here. Contract and NDA templates are general starting points, not legal advice.</p>
   </section>
 
   <section class="section-block reveal" id="contact">
@@ -351,38 +341,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
 <script>
 (() => {
 
- // Client Center uses the backend owner login; never place a password in public JavaScript.
- const clientCenterForm=document.getElementById('client-center-form');
- const clientCenterInput=document.getElementById('client-center-password');
- const clientCenterError=document.getElementById('client-center-error');
- const clientCenterContent=document.getElementById('client-center-content');
- const clientCenterTokenKey='portfolio_owner_session';
- let clientCenterToken=sessionStorage.getItem(clientCenterTokenKey)||'';
- if(clientCenterToken){
-   clientCenterForm.hidden=true;
-   clientCenterContent.hidden=false;
- }
- clientCenterForm?.addEventListener('submit',async e=>{
-   e.preventDefault();
-   clientCenterError.textContent='Checking…';
-   try{
-     const response=await fetch('https://portfolio-8d8g.onrender.com/api/login',{
-       method:'POST',headers:{'Content-Type':'application/json'},
-       body:JSON.stringify({password:clientCenterInput.value})
-     });
-     const result=await response.json().catch(()=>({}));
-     if(!response.ok)throw new Error(result.error||'Incorrect password. Please try again.');
-     clientCenterToken=result.token;
-     sessionStorage.setItem(clientCenterTokenKey,clientCenterToken);
-     clientCenterForm.hidden=true;
-     clientCenterContent.hidden=false;
-     clientCenterError.textContent='';
-   }catch(error){
-     clientCenterError.textContent=error.message;
-     clientCenterInput.value='';
-     clientCenterInput.focus();
-   }
- });
+ // Client Center is public; no login is required to view the blank templates.
  const menu=document.getElementById('menu'),nav=document.getElementById('nav');
  menu?.addEventListener('click',()=>{const open=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.innerHTML=open?'<i class="fa-solid fa-xmark"></i>':'<i class="fa-solid fa-bars"></i>';});
  document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',()=>{nav.classList.remove('open');menu?.setAttribute('aria-expanded','false');if(menu)menu.innerHTML='<i class="fa-solid fa-bars"></i>'; }));
