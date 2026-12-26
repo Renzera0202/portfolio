@@ -1,69 +1,138 @@
+const SOURCES = [
+  {
+    name: "Jobicy",
+    url: "https://jobicy.com/api/jobs?count=100&geo=apac,anywhere"
+  },
+  {
+    name: "Remotive",
+    url: "https://remotive.com/api/remote-jobs?limit=100"
+  },
+  {
+    name: "Remote OK",
+    url: "https://remoteok.com/api"
+  }
+];
 
-const SEARCH_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
+const ROLE_TERMS = [
+  "virtual assistant", "administrative assistant", "admin assistant",
+  "customer support", "customer service", "customer success",
+  "data entry", "data annotator", "appointment setter",
+  "lead generation", "sales support", "sales development",
+  "operations assistant", "executive assistant", "support specialist",
+  "call center", "non voice", "email support"
+];
 
-function extractOutput(data) {
-  if (typeof data?.output_text === "string" && data.output_text.trim()) return data.output_text.trim();
-  const parts = (data?.steps || []).filter(step => step.type === "model_output")
-    .flatMap(step => Array.isArray(step.content) ? step.content : [])
-    .filter(part => part.type === "text" && typeof part.text === "string");
-  return parts.map(part => part.text).join("\n").trim();
+const BLOCKED_TERMS = [
+  "commission only", "unpaid", "volunteer", "must be located in the united states",
+  "us only", "usa only", " uk only", "europe only", "must reside in the us"
+];
+
+function cleanText(value, max = 1200) {
+  return String(value || "").replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&").replace(/&#39;/gi, "'")
+    .replace(/&quot;/gi, '"').replace(/\s+/g, " ").trim().slice(0, max);
 }
 
-function parseJson(text) {
-  const cleaned = String(text || "").trim();
-  try { return JSON.parse(cleaned); } catch {}
-  const start = cleaned.indexOf("{"), end = cleaned.lastIndexOf("}");
-  if (start >= 0 && end > start) return JSON.parse(cleaned.slice(start, end + 1));
-  throw new Error("Job search returned an unreadable result. Please try again.");
+function eligibleLocation(value) {
+  const s = String(value || "").toLowerCase();
+  if (!s) return false;
+  if (/worldwide|anywhere|global|asia.?pacific|apac|philippines|philippine|southeast asia|south east asia|asia/.test(s)) return true;
+  return false;
 }
 
-export async function discoverJobLeads(apiKey, limit = 50) {
-  const today = new Date().toISOString().slice(0, 10);
-  const prompt = [
-    "You are a careful Philippine job research assistant. Search the live web now and return ONLY current, real job vacancies.",
-    "Today is " + today + ". Find up to " + limit + " distinct active job openings suitable for a Philippines-based applicant with about 6-12 months of customer service/sales support experience and beginner-to-intermediate VA/admin skills.",
-    "Prioritize remote or work-from-home full-time roles: General VA, Administrative VA, Executive/Operations Assistant (only if requirements fit), Data Entry/Encoder, Customer Service/Non-voice/CSR, Lead Generation, Appointment Setter, Sales Support. Also include suitable Philippine government clerical, administrative, records, encoder, and computer operator vacancies, including Quezon City/Metro Manila and nationwide/remote where available.",
-    "Search JobStreet, Indeed, company career pages, and the official CSC portal at https://csc.gov.ph/career/ for government roles. For government roles, use only official agency or CSC pages. Never use unofficial government job aggregators.",
-    "Include only a specific job posting with a direct HTTPS application/detail URL, a named employer/agency, and evidence it is still accepting applications as of today. Exclude expired/closed postings, generic search pages, talent pools without a specific vacancy, duplicates, unpaid training, commission-only roles, and listings requiring payment.",
-    "Do not invent salary, deadlines, qualifications, or posting dates. Use an empty string when not stated. For fit, clearly mention requirements that may exceed the candidate's 6-12 months experience; do not claim the candidate meets qualifications not provided.",
-    "Return JSON only, no markdown, with this exact shape: {\"leads\":[{\"title\":\"job title\",\"company\":\"employer\",\"applicationUrl\":\"direct HTTPS job detail/application URL\",\"sourceName\":\"source/site\",\"location\":\"location or Philippines\",\"workSetup\":\"Remote / Hybrid / On-site / Not stated\",\"salary\":\"exact published salary or empty string\",\"deadline\":\"YYYY-MM-DD or empty string\",\"postedDate\":\"YYYY-MM-DD or empty string\",\"qualifications\":\"brief requirements from posting\",\"fitNotes\":\"brief honest fit assessment and any gaps\"}]}",
-    "Maximum " + limit + " entries. Prefer fewer accurate postings over filling the quota. Do not return a lead if you cannot identify a specific direct job page."
-  ].join("\n");
-  const response = await fetch(SEARCH_ENDPOINT, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey, "Api-Revision": "2026-05-20" },
-    body: JSON.stringify({ model: "gemini-3.8-flash", input: prompt, tools: [{ type: "google_search" }], generation_config: { max_output_tokens: 9000, thinking_level: "low" }, store: false })
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error?.message || "Live job search service is unavailable.");
-  const parsed = parseJson(extractOutput(payload));
-  const entries = Array.isArray(parsed) ? parsed : parsed.leads;
-  if (!Array.isArray(entries)) throw new Error("Job search did not return a leads list.");
-  const seen = new Set(), clean = [];
-  for (const item of entries) {
-    if (!item || typeof item !== "object") continue;
-    const title = String(item.title || item.name || "").trim().slice(0, 180);
-    const company = String(item.company || item.employer || "").trim().slice(0, 180);
-    const rawUrl = String(item.applicationUrl || item.sourceUrl || item.url || "").trim();
-    if (!title || !company || !rawUrl) continue;
-    let url;
-    try { url = new URL(rawUrl); if (url.protocol !== "https:" || !url.hostname.includes(".")) continue; } catch { continue; }
-    const key = url.toString().toLowerCase();
+function relevantRole(title, description) {
+  const hay = (String(title || "") + " " + cleanText(description, 3500)).toLowerCase();
+  return ROLE_TERMS.some(term => hay.includes(term));
+}
+
+function validHttps(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && u.hostname.includes(".");
+  } catch { return false; }
+}
+
+function freshDate(value, maxDays = 45) {
+  const date = Date.parse(value || "");
+  return Number.isFinite(date) && date <= Date.now() + 86400000 &&
+    Date.now() - date <= maxDays * 86400000;
+}
+
+async function fetchJson(url, source) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { "Accept": "application/json", "User-Agent": "RenzeraWorkstationJobFinder/1.0" }
+    });
+    if (!response.ok) throw new Error(source + " returned HTTP " + response.status);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+
+function normalize(job, source) {
+  const title = cleanText(job.title || job.position || job.name, 180);
+  const company = cleanText(job.companyName || job.company_name || job.company || job.employer, 180);
+  const url = String(job.url || job.jobUrl || job.job_url || job.apply_url || "").trim();
+  const location = cleanText(job.geo || job.candidate_required_location || job.location || job.region || "", 180);
+  const description = cleanText(job.description || job.jobDescription || job.excerpt || "", 3500);
+  const posted = job.pubDate || job.publication_date || job.date || job.created_at || job.published_at || "";
+  const postedDate = posted ? new Date(posted).toISOString().slice(0, 10) : "";
+  const hay = (title + " " + description).toLowerCase();
+  if (!title || !company || !validHttps(url) || !eligibleLocation(location)) return null;
+  if (!relevantRole(title, description)) return null;
+  if (BLOCKED_TERMS.some(term => hay.includes(term))) return null;
+  if (posted && !freshDate(posted, source === "Jobicy" ? 8 : 45)) return null;
+  return {
+    title, company, applicationUrl: url, sourceName: source,
+    location: location || "Remote",
+    workSetup: "Remote",
+    salary: cleanText(job.salary || "", 120),
+    deadline: "",
+    postedDate,
+    qualifications: cleanText(job.tags?.join ? job.tags.join(", ") : job.requirements || "", 500) || "See the employer's original posting for full requirements.",
+    fitNotes: "Remote listing surfaced from " + source + ". Confirm that the employer accepts applicants residing in the Philippines before applying."
+  };
+}
+
+export async function discoverJobLeads(limit = 50) {
+  const results = await Promise.allSettled(SOURCES.map(async source => {
+    const data = await fetchJson(source.url, source.name);
+    let jobs = [];
+    if (source.name === "Remote OK") jobs = Array.isArray(data) ? data.filter(x => x && x.position) : [];
+    else jobs = Array.isArray(data.jobs) ? data.jobs : [];
+    return jobs.map(job => normalize(job, source.name)).filter(Boolean);
+  }));
+
+  const all = [];
+  const failed = [];
+  for (let i = 0; i < results.length; i++) {
+    const result = results[i];
+    if (result.status === "fulfilled") all.push(...result.value);
+    else failed.push(SOURCES[i].name + ": " + String(result.reason?.message || "unavailable"));
+  }
+
+  const seen = new Set();
+  const clean = [];
+  for (const item of all) {
+    const key = item.applicationUrl.toLowerCase().replace(/\/$/, "");
     if (seen.has(key)) continue;
     seen.add(key);
     clean.push({
-      name: title, company, sourceUrl: url.toString(),
-      sourceName: String(item.sourceName || "").trim().slice(0, 120),
-      location: String(item.location || "Philippines").trim().slice(0, 180),
-      workSetup: String(item.workSetup || "Not stated").trim().slice(0, 100),
-      salary: String(item.salary || "").trim().slice(0, 120),
-      deadline: String(item.deadline || "").trim().slice(0, 80),
-      postedDate: String(item.postedDate || "").trim().slice(0, 80),
-      qualifications: String(item.qualifications || "").trim().slice(0, 1200),
-      fitNotes: String(item.fitNotes || "").trim().slice(0, 1200)
+      name: item.title, company: item.company, sourceUrl: item.applicationUrl,
+      sourceName: item.sourceName, location: item.location, workSetup: item.workSetup,
+      salary: item.salary, deadline: item.deadline, postedDate: item.postedDate,
+      qualifications: item.qualifications, fitNotes: item.fitNotes
     });
     if (clean.length >= limit) break;
   }
-  if (!clean.length) throw new Error("No specific active job postings with direct application links were found. No records were added.");
+
+  if (!clean.length) {
+    const suffix = failed.length ? " Sources unavailable: " + failed.join("; ") : "";
+    throw new Error("No matching recent remote VA, admin, data-entry, customer-support, or sales-support vacancies were found in the free public feeds." + suffix);
+  }
   return clean;
 }
