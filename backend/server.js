@@ -1201,7 +1201,7 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
   try {
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
-    if (!file) return res.json({ tasks: [], leads: [], notes: [] });
+    if (!file) return res.json({ tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [] });
     const response = await drive.files.get(
       { fileId: file.id, alt: "media" },
       { responseType: "text" }
@@ -1212,6 +1212,9 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
       tasks: Array.isArray(data.tasks) ? data.tasks : [],
       leads: Array.isArray(data.leads) ? data.leads : [],
       notes: Array.isArray(data.notes) ? data.notes : [],
+      applications: Array.isArray(data.applications) ? data.applications : [],
+      clients: Array.isArray(data.clients) ? data.clients : [],
+      transactions: Array.isArray(data.transactions) ? data.transactions : [],
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {}
     });
   } catch (error) {
@@ -1224,13 +1227,16 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
   try {
     const data = req.body || {};
     const validArray = key => Array.isArray(data[key]) && data[key].length <= 500;
-    if (!validArray("tasks") || !validArray("leads") || !validArray("notes")) {
-      return res.status(400).json({ error: "Workstation data must contain task, lead, and note lists of up to 500 items each." });
+    if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions")) {
+      return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
     const payload = JSON.stringify({
       tasks: data.tasks,
       leads: data.leads,
       notes: data.notes,
+      applications: data.applications,
+      clients: data.clients,
+      transactions: data.transactions,
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
@@ -1333,6 +1339,9 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       tasks: data.tasks,
       leads: [...added, ...data.leads],
       notes: data.notes,
+      applications: Array.isArray(data.applications) ? data.applications : [],
+      clients: Array.isArray(data.clients) ? data.clients : [],
+      transactions: Array.isArray(data.transactions) ? data.transactions : [],
       updatedAt: new Date().toISOString()
     });
     if (payload.length > 120000) {
@@ -1401,7 +1410,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     if (data.leads.length + added.length > 500) return res.status(409).json({ error: "CRM capacity reached (500 leads). Archive older leads before importing." });
     const lastRunAt = new Date().toISOString();
     data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates };
-    const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
+    const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, applications: Array.isArray(data.applications) ? data.applications : [], clients: Array.isArray(data.clients) ? data.clients : [], transactions: Array.isArray(data.transactions) ? data.transactions : [], jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
     if (payload.length > 120000) return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
     const media = { mimeType: "application/json", body: payload };
     if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
