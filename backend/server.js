@@ -7,6 +7,7 @@ import jwt from "jsonwebtoken";
 import { google } from "googleapis";
 import "dotenv/config";
 import crypto from "node:crypto";
+import { discoverJobLeads } from "./job-lead-automation.js";
 
 const app = express();
 app.set("trust proxy", 1); // Render runs this service behind one trusted proxy.
@@ -1351,6 +1352,63 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
   }
 });
 
+
+
+let jobDiscoveryInFlight = false;
+app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) => {
+  if (jobDiscoveryInFlight) return res.status(409).json({ error: "A job search is already running. Please wait." });
+  jobDiscoveryInFlight = true;
+  try {
+    const authClient = await googleAuth();
+    const { drive, file } = await workstationDriveFile(authClient);
+    let data = { tasks: [], leads: [], notes: [], jobLeadAutomation: {} };
+    if (file) {
+      const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
+      try { data = JSON.parse(response.data || "{}"); } catch { data = {}; }
+    }
+    data.tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    data.leads = Array.isArray(data.leads) ? data.leads : [];
+    data.notes = Array.isArray(data.notes) ? data.notes : [];
+    const previous = data.jobLeadAutomation || {};
+    const lastRun = Date.parse(previous.lastRunAt || "");
+    const force = req.body?.force === true;
+    if (!force && Number.isFinite(lastRun) && Date.now() - lastRun < 20 * 60 * 60 * 1000) {
+      return res.json({ ok: true, skipped: true, reason: "Daily search already completed recently.", lastRunAt: previous.lastRunAt, added: 0, duplicates: 0, leads: [] });
+    }
+    const discovered = await discoverJobLeads(requireEnv("GEMINI_API_KEY"), 50);
+    const existing = new Set(data.leads.map(l => {
+      const url = String(l.sourceUrl || l.url || "").trim().toLowerCase();
+      return url ? "url:" + url : "name:" + String(l.name || "").trim().toLowerCase() + "|" + String(l.company || "").trim().toLowerCase();
+    }));
+    const added = [];
+    let duplicates = 0;
+    for (const item of discovered) {
+      const key = "url:" + item.sourceUrl.toLowerCase();
+      if (existing.has(key)) { duplicates++; continue; }
+      existing.add(key);
+      added.push({
+        id: crypto.randomUUID(), name: item.name, company: item.company, email: "",
+        service: item.name, follow: "", status: "New", sourceUrl: item.sourceUrl,
+        location: item.location, workSetup: item.workSetup, salary: item.salary,
+        deadline: item.deadline, qualifications: item.qualifications, fitNotes: item.fitNotes,
+        leadType: "Job lead", sourceName: item.sourceName, postedDate: item.postedDate,
+        dateAdded: new Date().toISOString()
+      });
+    }
+    if (data.leads.length + added.length > 500) return res.status(409).json({ error: "CRM capacity reached (500 leads). Archive older leads before importing." });
+    const lastRunAt = new Date().toISOString();
+    data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates };
+    const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
+    if (payload.length > 120000) return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    const media = { mimeType: "application/json", body: payload };
+    if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
+    else await drive.files.create({ requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" }, media, fields: "id,name" });
+    res.json({ ok: true, skipped: false, searched: discovered.length, added: added.length, duplicates, lastRunAt, leads: added });
+  } catch (error) {
+    console.error("AI job lead discovery failed:", error.message);
+    res.status(502).json({ error: error.message || "Could not search and import job leads." });
+  } finally { jobDiscoveryInFlight = false; }
+});
 
 /* Workstation Calendar: owner-password session + server-side Google refresh token. */
 app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
