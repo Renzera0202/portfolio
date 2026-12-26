@@ -9,6 +9,7 @@ import "dotenv/config";
 import crypto from "node:crypto";
 
 const app = express();
+app.set("trust proxy", 1); // Render runs this service behind one trusted proxy.
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(express.json({ limit: "150kb" }));
