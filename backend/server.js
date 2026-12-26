@@ -725,7 +725,7 @@ app.get("/auth/google/callback", async (req, res) => {
     const frontend = requireEnv("FRONTEND_ORIGIN");
 
     res.redirect(
-      `${frontend}/portfolio/?google_auth=${encodeURIComponent(session)}&widget=${state.widget}`
+      `${frontend.replace(/\\/+$/, "")}/?google_auth=${encodeURIComponent(session)}&widget=${state.widget}`
     );
 
   } catch (e) {
