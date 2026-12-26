@@ -1377,7 +1377,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     if (!force && Number.isFinite(lastRun) && Date.now() - lastRun < 20 * 60 * 60 * 1000) {
       return res.json({ ok: true, skipped: true, reason: "Daily search already completed recently.", lastRunAt: previous.lastRunAt, added: 0, duplicates: 0, leads: [] });
     }
-    const discovered = await discoverJobLeads(requireEnv("GEMINI_API_KEY"), 50);
+    const discovered = await discoverJobLeads(50);
     const existing = new Set(data.leads.map(l => {
       const url = String(l.sourceUrl || l.url || "").trim().toLowerCase();
       return url ? "url:" + url : "name:" + String(l.name || "").trim().toLowerCase() + "|" + String(l.company || "").trim().toLowerCase();
