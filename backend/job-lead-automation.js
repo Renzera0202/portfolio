@@ -80,7 +80,7 @@ function normalize(job, source) {
   const location = cleanText(job.geo || job.jobGeo || job.candidate_required_location || job.location || job.region || "", 180);
   const description = cleanText(job.description || job.jobDescription || job.jobExcerpt || job.excerpt || "", 3500);
   const posted = job.pubDate || job.publication_date || job.date || job.created_at || job.published_at || "";
-  const postedDate = posted ? new Date(posted).toISOString().slice(0, 10) : "";
+  const parsedPosted = Date.parse(posted || "");\n  const postedDate = Number.isFinite(parsedPosted) ? new Date(parsedPosted).toISOString().slice(0, 10) : "";
   const hay = (title + " " + description).toLowerCase();
   if (!title || !company || !validHttps(url) || !eligibleLocation(location)) return null;
   if (!relevantRole(title, description)) return null;
