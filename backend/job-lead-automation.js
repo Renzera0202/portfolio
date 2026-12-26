@@ -74,11 +74,11 @@ async function fetchJson(url, source) {
 }
 
 function normalize(job, source) {
-  const title = cleanText(job.title || job.position || job.name, 180);
+  const title = cleanText(job.title || job.jobTitle || job.position || job.name, 180);
   const company = cleanText(job.companyName || job.company_name || job.company || job.employer, 180);
   const url = String(job.url || job.jobUrl || job.job_url || job.apply_url || "").trim();
-  const location = cleanText(job.geo || job.candidate_required_location || job.location || job.region || "", 180);
-  const description = cleanText(job.description || job.jobDescription || job.excerpt || "", 3500);
+  const location = cleanText(job.geo || job.jobGeo || job.candidate_required_location || job.location || job.region || "", 180);
+  const description = cleanText(job.description || job.jobDescription || job.jobExcerpt || job.excerpt || "", 3500);
   const posted = job.pubDate || job.publication_date || job.date || job.created_at || job.published_at || "";
   const postedDate = posted ? new Date(posted).toISOString().slice(0, 10) : "";
   const hay = (title + " " + description).toLowerCase();
@@ -90,7 +90,7 @@ function normalize(job, source) {
     title, company, applicationUrl: url, sourceName: source,
     location: location || "Remote",
     workSetup: "Remote",
-    salary: cleanText(job.salary || "", 120),
+    salary: cleanText(job.salary || (job.annualSalaryMin && job.annualSalaryMax ? String(job.annualSalaryMin) + " - " + String(job.annualSalaryMax) : ""), 120),
     deadline: "",
     postedDate,
     qualifications: cleanText(job.tags?.join ? job.tags.join(", ") : job.requirements || "", 500) || "See the employer's original posting for full requirements.",
