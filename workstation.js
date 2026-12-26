@@ -17,10 +17,11 @@ async function discoverJobs(force=false){
  try{
   const result=await api("/api/workstation/leads/discover",{method:"POST",body:JSON.stringify({force})});
   if(result.skipped){status.textContent="✓ Daily search already completed. Last run: "+new Date(result.lastRunAt).toLocaleString();return;}
+  data.jobLeadAutomation={lastRunAt:result.lastRunAt,searched:result.searched,added:result.added,duplicates:result.duplicates};
   if(Array.isArray(result.leads)&&result.leads.length){const ids=new Set(data.leads.map(x=>x.id));data.leads=[...result.leads.filter(x=>!ids.has(x.id)),...data.leads];render();}
   status.textContent="✓ Search complete: "+result.added+" new leads added; "+result.duplicates+" duplicates skipped. "+result.searched+" postings reviewed.";
   $("sync-status").textContent="✓ Job leads saved to private Google Drive";
- }catch(e){status.textContent="Job search unavailable: "+e.message;}
+ }catch(e){status.textContent="Job search unavailable: "+e.message;$("sync-status").textContent="Job search unavailable: "+e.message;}
  finally{if(button)button.disabled=false;}
 }
 $("discover-job-leads")?.addEventListener("click",()=>discoverJobs(true));
