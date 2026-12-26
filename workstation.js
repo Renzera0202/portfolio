@@ -8,7 +8,7 @@ function show(){ $("login-view").classList.add("hidden");$("app-view").classList
 function logout(){token="";sessionStorage.removeItem("rw_owner_token");$("app-view").classList.add("hidden");$("login-view").classList.remove("hidden");$("logout").classList.add("hidden");}
 $("logout").onclick=logout;
 $("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="Checking…";try{const r=await fetch(API+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("password").value})}),d=await r.json();if(!r.ok)throw Error(d.error||"Login failed.");token=d.token;sessionStorage.setItem("rw_owner_token",token);$("password").value="";$("login-error").textContent="";await start();}catch(x){$("login-error").textContent=x.message;}};
-async function start(){show();try{data=await api("/api/workstation/data");for(const k of ["tasks","leads","notes"])if(!Array.isArray(data[k]))data[k]=[];render();$("sync-status").textContent="✓ Synced with private Google Drive";discoverJobs(false);}catch(e){$("sync-status").textContent=e.message;}}
+async function start(){show();try{data=await api("/api/workstation/data");for(const k of ["tasks","leads","notes","applications","clients","transactions"])if(!Array.isArray(data[k]))data[k]=[];render();$("sync-status").textContent="✓ Synced with private Google Drive";discoverJobs(false);}catch(e){$("sync-status").textContent=e.message;}}
 async function discoverJobs(force=false){
  const status=$("job-discovery-status"),button=$("discover-job-leads");
  if(!status)return;
@@ -43,4 +43,5 @@ $("calendar-month").value=new Date().toISOString().slice(0,7);$("event-date").va
 async function calendar(){ $("calendar-connect").classList.add("hidden");$("calendar-status").textContent="Loading…";try{const d=await api("/api/workstation/calendar?month="+encodeURIComponent($("calendar-month").value));$("events-list").innerHTML=d.events.map(e=>'<div class="event"><div><strong>'+esc(e.title)+'</strong><small>'+esc(e.date)+'</small></div><button class="btn danger ev-del" data-id="'+esc(e.id)+'">Delete</button></div>').join("")||'<div class="empty">No events this month.</div>';$("events-list").querySelectorAll(".ev-del").forEach(b=>b.onclick=async()=>{if(confirm("Delete calendar event?")){try{await api("/api/workstation/calendar/"+encodeURIComponent(b.dataset.id),{method:"DELETE"});calendar();}catch(e){$("calendar-status").textContent=e.message;}}});$("calendar-status").textContent="✓ Synced with Google Calendar";}catch(e){$("calendar-status").textContent=e.message;}}
 $("calendar-month").onchange=calendar;
 $("event-form").onsubmit=async e=>{e.preventDefault();try{await api("/api/workstation/calendar",{method:"POST",body:JSON.stringify({date:$("event-date").value,title:$("event-title").value.trim()})});$("event-title").value="";calendar();}catch(x){$("calendar-status").textContent=x.message;}};
+window.RW={getData:()=>data,save,api,render,tab};
 })();
