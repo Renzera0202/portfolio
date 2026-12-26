@@ -8,6 +8,7 @@ import { google } from "googleapis";
 import "dotenv/config";
 import crypto from "node:crypto";
 import { discoverJobLeads } from "./job-lead-automation.js";
+import clientCenterFiles from "./client-center-files.js";
 
 const app = express();
 app.set("trust proxy", 1); // Render runs this service behind one trusted proxy.
@@ -1467,6 +1468,45 @@ app.delete("/api/workstation/calendar/:id", apiLimiter, auth, async (req, res) =
     console.error("Workstation Calendar delete failed:", error.message);
     res.status(502).json({ error: "Google Calendar could not delete this event." });
   }
+});
+
+// ============================================
+// PASSWORD-PROTECTED CLIENT CENTER DOWNLOADS
+// ============================================
+
+const clientDownloadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: "draft-7",
+  legacyHeaders: false
+});
+
+app.post("/api/client-center/download", clientDownloadLimiter, (req, res) => {
+  const fileName = String(req.body?.fileName || "");
+  const password = String(req.body?.password || "");
+  const file = clientCenterFiles[fileName];
+
+  if (!file || password.length > 512) {
+    return res.status(400).json({ error: "Invalid file request." });
+  }
+
+  const configuredPassword = requireEnv("OWNER_PASSWORD");
+  const submitted = Buffer.from(password, "utf8");
+  const expected = Buffer.from(configuredPassword, "utf8");
+  const valid = submitted.length === expected.length &&
+    crypto.timingSafeEqual(submitted, expected);
+
+  if (!valid) {
+    return res.status(401).json({ error: "Incorrect password. Please try again." });
+  }
+
+  res.set({
+    "Content-Type": "text/html; charset=utf-8",
+    "Content-Disposition": 'inline; filename="' + fileName.replace(/[^a-zA-Z0-9._-]/g, "") + '"',
+    "Cache-Control": "no-store, private",
+    "X-Content-Type-Options": "nosniff"
+  });
+  return res.send(file);
 });
 
 // ============================================
