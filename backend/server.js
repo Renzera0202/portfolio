@@ -1252,6 +1252,105 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
 });
 
 
+// Import an AI-generated lead batch. Owner JWT only; merge into the existing Drive CRM.
+app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => {
+  try {
+    const incoming = Array.isArray(req.body?.leads) ? req.body.leads : [];
+    if (!incoming.length || incoming.length > 50) {
+      return res.status(400).json({ error: "Provide between 1 and 50 leads per import." });
+    }
+    const clean = incoming.map((item) => {
+      const value = (key, max = 1000) => typeof item?.[key] === "string" ? item[key].trim().slice(0, max) : "";
+      const name = value("name", 180) || value("role", 180);
+      const company = value("company", 180) || value("employer", 180);
+      const sourceUrl = value("sourceUrl", 2000) || value("url", 2000);
+      if (!name || !company) return null;
+      let safeUrl = "";
+      if (sourceUrl) {
+        try {
+          const parsed = new URL(sourceUrl);
+          if (parsed.protocol !== "https:") return null;
+          safeUrl = parsed.toString();
+        } catch { return null; }
+      }
+      return {
+        id: crypto.randomUUID(),
+        name,
+        company,
+        email: value("email", 180),
+        service: value("service", 300) || value("role", 300),
+        follow: value("follow", 10),
+        status: "New",
+        sourceUrl: safeUrl,
+        location: value("location", 180),
+        workSetup: value("workSetup", 100),
+        salary: value("salary", 120),
+        deadline: value("deadline", 80),
+        qualifications: value("qualifications", 1200),
+        fitNotes: value("fitNotes", 1200),
+        leadType: value("leadType", 80) || "Job lead",
+        dateAdded: new Date().toISOString()
+      };
+    }).filter(Boolean);
+    if (!clean.length) {
+      return res.status(400).json({ error: "No valid leads. Each lead needs a name/role and company/employer; source URLs must use HTTPS." });
+    }
+
+    const authClient = await googleAuth();
+    const { drive, file } = await workstationDriveFile(authClient);
+    let data = { tasks: [], leads: [], notes: [] };
+    if (file) {
+      const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
+      try { data = JSON.parse(response.data || "{}"); } catch { data = {}; }
+    }
+    data.tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    data.leads = Array.isArray(data.leads) ? data.leads : [];
+    data.notes = Array.isArray(data.notes) ? data.notes : [];
+
+    const keys = new Set(data.leads.map(l => {
+      const url = String(l.sourceUrl || l.url || "").trim().toLowerCase();
+      return url ? "url:" + url : "name:" + String(l.name || "").trim().toLowerCase() + "|" + String(l.company || "").trim().toLowerCase();
+    }));
+    const added = [];
+    let duplicates = 0;
+    for (const lead of clean) {
+      const key = lead.sourceUrl
+        ? "url:" + lead.sourceUrl.toLowerCase()
+        : "name:" + lead.name.toLowerCase() + "|" + lead.company.toLowerCase();
+      if (keys.has(key)) { duplicates++; continue; }
+      keys.add(key);
+      added.push(lead);
+    }
+    if (data.leads.length + added.length > 500) {
+      return res.status(409).json({ error: "CRM capacity reached (500 leads). Delete or archive old leads before importing." });
+    }
+    const payload = JSON.stringify({
+      tasks: data.tasks,
+      leads: [...added, ...data.leads],
+      notes: data.notes,
+      updatedAt: new Date().toISOString()
+    });
+    if (payload.length > 120000) {
+      return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    }
+    const media = { mimeType: "application/json", body: payload };
+    if (file) {
+      await drive.files.update({ fileId: file.id, media, fields: "id,name" });
+    } else {
+      await drive.files.create({
+        requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" },
+        media,
+        fields: "id,name"
+      });
+    }
+    res.json({ ok: true, added: added.length, duplicates, invalid: incoming.length - clean.length, leads: added });
+  } catch (error) {
+    console.error("Workstation lead import failed:", error.message);
+    res.status(502).json({ error: "Could not import leads into Google Drive. Check the Google Drive connection." });
+  }
+});
+
+
 /* Workstation Calendar: owner-password session + server-side Google refresh token. */
 app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
   try {
