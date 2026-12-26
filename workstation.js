@@ -8,7 +8,22 @@ function show(){ $("login-view").classList.add("hidden");$("app-view").classList
 function logout(){token="";sessionStorage.removeItem("rw_owner_token");$("app-view").classList.add("hidden");$("login-view").classList.remove("hidden");$("logout").classList.add("hidden");}
 $("logout").onclick=logout;
 $("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="Checking…";try{const r=await fetch(API+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("password").value})}),d=await r.json();if(!r.ok)throw Error(d.error||"Login failed.");token=d.token;sessionStorage.setItem("rw_owner_token",token);$("password").value="";$("login-error").textContent="";await start();}catch(x){$("login-error").textContent=x.message;}};
-async function start(){show();try{data=await api("/api/workstation/data");for(const k of ["tasks","leads","notes"])if(!Array.isArray(data[k]))data[k]=[];render();$("sync-status").textContent="✓ Synced with private Google Drive";}catch(e){$("sync-status").textContent=e.message;}}
+async function start(){show();try{data=await api("/api/workstation/data");for(const k of ["tasks","leads","notes"])if(!Array.isArray(data[k]))data[k]=[];render();$("sync-status").textContent="✓ Synced with private Google Drive";discoverJobs(false);}catch(e){$("sync-status").textContent=e.message;}}
+async function discoverJobs(force=false){
+ const status=$("job-discovery-status"),button=$("discover-job-leads");
+ if(!status)return;
+ if(button)button.disabled=true;
+ status.textContent=force?"Searching current job vacancies…":"Checking for today's job leads…";
+ try{
+  const result=await api("/api/workstation/leads/discover",{method:"POST",body:JSON.stringify({force})});
+  if(result.skipped){status.textContent="✓ Daily search already completed. Last run: "+new Date(result.lastRunAt).toLocaleString();return;}
+  if(Array.isArray(result.leads)&&result.leads.length){const ids=new Set(data.leads.map(x=>x.id));data.leads=[...result.leads.filter(x=>!ids.has(x.id)),...data.leads];render();}
+  status.textContent="✓ Search complete: "+result.added+" new leads added; "+result.duplicates+" duplicates skipped. "+result.searched+" postings reviewed.";
+  $("sync-status").textContent="✓ Job leads saved to private Google Drive";
+ }catch(e){status.textContent="Job search unavailable: "+e.message;}
+ finally{if(button)button.disabled=false;}
+}
+$("discover-job-leads")?.addEventListener("click",()=>discoverJobs(true));
 if(token)start();
 function save(){ $("sync-status").textContent="Saving…";clearTimeout(timer);timer=setTimeout(async()=>{try{await api("/api/workstation/data",{method:"PUT",body:JSON.stringify(data)});$("sync-status").textContent="✓ Saved to Google Drive";}catch(e){$("sync-status").textContent=e.message;}},500);}
 function tab(n){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===n));document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("hidden",p.id!=="page-"+n));if(n==="calendar")calendar();}
