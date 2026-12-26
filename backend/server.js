@@ -1210,7 +1210,8 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
     res.json({
       tasks: Array.isArray(data.tasks) ? data.tasks : [],
       leads: Array.isArray(data.leads) ? data.leads : [],
-      notes: Array.isArray(data.notes) ? data.notes : []
+      notes: Array.isArray(data.notes) ? data.notes : [],
+      jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {}
     });
   } catch (error) {
     console.error("Workstation data load failed:", error.message);
@@ -1229,6 +1230,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       tasks: data.tasks,
       leads: data.leads,
       notes: data.notes,
+      jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
     if (payload.length > 120000) {
