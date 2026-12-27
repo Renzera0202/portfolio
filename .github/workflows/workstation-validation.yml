@@ -1,0 +1,26 @@
+name: Workstation validation
+
+on:
+  push:
+    branches:
+      - feature/workstation-client-operations
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Validate Workstation JavaScript syntax
+        run: |
+          node --check workstation.js
+          node --check workstation-extra.js
+          node --check workstation-pro.js
+          node --check backend/server.js
