@@ -16,9 +16,10 @@ const style=document.createElement("style");style.textContent=`
 `;document.head.append(style);
 const addTab=(name,label)=>{if(!document.querySelector('[data-tab="'+name+'"]')){const b=document.createElement("button");b.className="tab";b.dataset.tab=name;b.textContent=label;tabs.append(b);b.onclick=()=>window.RW?.tab(name);}if(!$("page-"+name)){const s=document.createElement("section");s.className="tabpage hidden";s.id="page-"+name;s.innerHTML='<div class="panel"><div class="panel-head"><div><h2>'+label+'</h2><p>Saved securely with your private Google Drive Workstation data.</p></div></div><div id="extra-'+name+'"></div></div>';pages.append(s);}};
 addTab("applications","Applications");addTab("clients","Clients");addTab("income","Income");
+addTab("time","Time Tracker");
 const brief=document.createElement("div");brief.className="panel";brief.style.marginTop="14px";brief.innerHTML='<div class="panel-head"><div><h2>Daily Briefing</h2><p>Your quick priorities for today</p></div><span class="pill" id="brief-date"></span></div><div class="briefing" id="briefing-stats"></div><p class="hint" id="briefing-tip" style="margin:12px 0 0"></p>';
 $("page-overview").append(brief);
-const data=()=>window.RW?.getData()||{applications:[],clients:[],transactions:[],tasks:[],leads:[],notes:[]};
+const data=()=>window.RW?.getData()||{applications:[],clients:[],transactions:[],tasks:[],leads:[],notes:[],timeEntries:[]};
 const save=()=>window.RW?.save();
 function rowsTable(headers,rows){return '<div class="table-wrap"><table class="extra-table"><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div>';}
 function renderApplications(){const d=data(),a=d.applications||[];const root=$("extra-applications");root.innerHTML='<div class="extra-grid"><div class="extra-card"><small>Total applications</small><strong>'+a.length+'</strong></div><div class="extra-card"><small>Interviews</small><strong>'+a.filter(x=>x.status==="Interview").length+'</strong></div><div class="extra-card"><small>Hired</small><strong>'+a.filter(x=>x.status==="Hired").length+'</strong></div></div><div class="extra-toolbar"><button class="btn primary" id="app-add">＋ Add application</button><button class="btn soft" id="app-export">Export CSV</button><input class="field" id="app-filter" placeholder="Filter company or role"></div><div id="app-table"></div>';
@@ -58,9 +59,43 @@ function renderClients(){
 }
 function renderIncome(){const d=data(),a=d.transactions||[],root=$("extra-income"),total=a.reduce((n,x)=>n+(Number(x.amount)||0),0),paid=a.filter(x=>x.status==="Paid").reduce((n,x)=>n+(Number(x.amount)||0),0);root.innerHTML='<div class="extra-grid"><div class="extra-card"><small>Total recorded</small><strong>'+money(total)+'</strong></div><div class="extra-card"><small>Received</small><strong>'+money(paid)+'</strong></div><div class="extra-card"><small>Pending</small><strong>'+money(total-paid)+'</strong></div></div><div class="extra-toolbar"><button class="btn primary" id="income-add">＋ Add payment</button><button class="btn soft" id="income-export">Export CSV</button></div><div id="income-table"></div>';
 $("income-table").innerHTML=rowsTable(["Date","Client / Source","Description","Amount","Status","Actions"],a.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.client)+'</td><td>'+esc(x.description)+'</td><td>'+money(x.amount)+'</td><td><span class="pill">'+esc(x.status)+'</span></td><td><div class="extra-actions"><button data-edit="'+esc(x.id)+'">Edit status</button><button class="remove" data-del="'+esc(x.id)+'">Delete</button></div></td></tr>').join("")||'<tr><td colspan="6">No payments recorded yet.</td></tr>');
-$("income-add").onclick=()=>{const client=prompt("Client / income source:");if(!client?.trim())return;const description=prompt("Description:")||"VA service";const amount=prompt("Amount in PHP:","0");if(amount===null||!Number.isFinite(Number(amount))||Number(amount)<=0){alert("Enter a valid amount.");return;}a.unshift({id:crypto.randomUUID(),date:today(),client:client.trim(),description,amount:Number(amount),status:"Pending"});save();renderIncome();renderBriefing();};
+$("income-add").onclick=()=>{const client=prompt("Client / income source:");if(!client?.trim())return;const description=prompt("Description:")||"VA service";const amount=prompt("Amount in PHP:","0");if(amount===null||!Number.isFinite(Number(amount))||Number(amount)<=0){alert("Enter a valid amount.");return;}a.unshift({id:crypto.randomUUID(),date:today(),client:client.trim(),description,amount:Number(amount),status:"Pending"});save();renderIncome();renderTimeTracker();renderBriefing();};
 $("income-export").onclick=()=>csv("renzera-income.csv",["Date","Client","Description","Amount PHP","Status"],a.map(x=>[x.date,x.client,x.description,x.amount,x.status]));
 $("income-table").onclick=e=>{const del=e.target.closest("[data-del]"),edit=e.target.closest("[data-edit]");if(del&&confirm("Delete this payment record?")){d.transactions=a.filter(x=>x.id!==del.dataset.del);save();renderIncome();renderBriefing();}if(edit){const x=a.find(v=>v.id===edit.dataset.edit),v=prompt("Payment status: Pending or Paid",x.status);if(v===null)return;x.status=v;save();renderIncome();renderBriefing();}};}
+let timerTick=null;
+function activeTimer(){try{return JSON.parse(localStorage.getItem("rw_active_timer")||"null");}catch{return null;}}
+function formatDuration(seconds){const h=Math.floor(seconds/3600),m=Math.floor(seconds%3600/60),sec=seconds%60;return [h,m,sec].map(v=>String(v).padStart(2,"0")).join(":");}
+function renderTimeTracker(){
+ const d=data(),entries=d.timeEntries||(d.timeEntries=[]),active=activeTimer(),now=Date.now();
+ const startWeek=new Date();startWeek.setHours(0,0,0,0);startWeek.setDate(startWeek.getDate()-((startWeek.getDay()+6)%7));
+ const endWeek=new Date(startWeek);endWeek.setDate(endWeek.getDate()+7);
+ const weekly=entries.filter(x=>{const date=new Date(x.startedAt||x.date);return date>=startWeek&&date<endWeek;});
+ const seconds=weekly.reduce((n,x)=>n+(Number(x.durationSeconds)||0),0);
+ const root=$("extra-time");
+ root.innerHTML='<div class="extra-grid"><div class="extra-card"><small>This week</small><strong>'+formatDuration(seconds)+'</strong></div><div class="extra-card"><small>Time entries</small><strong>'+weekly.length+'</strong></div><div class="extra-card"><small>Current timer</small><strong id="timer-clock">'+(active?formatDuration(Math.max(0,Math.floor((now-active.startedAt)/1000))):"00:00:00")+'</strong></div></div><div class="panel" style="padding:15px;margin-bottom:14px"><div class="formrow"><input class="field" id="timer-label" placeholder="What are you working on?" value="'+esc(active?.label||"")+'"><button class="btn primary" id="timer-toggle">'+(active?"Stop timer":"Start timer")+'</button></div><p class="hint" id="timer-status">'+(active?"Timer running since "+new Date(active.startedAt).toLocaleTimeString():"Start a timer to track focused work. The active timer is kept on this device.")+'</p></div><div class="extra-toolbar"><button class="btn soft" id="time-manual">＋ Add manual entry</button><button class="btn soft" id="time-export">Export weekly CSV</button></div><div id="time-table"></div>';
+ $("timer-toggle").onclick=()=>{
+  const current=activeTimer();
+  if(!current){
+   const label=$("timer-label").value.trim();if(!label){alert("Enter what you are working on first.");return;}
+   localStorage.setItem("rw_active_timer",JSON.stringify({label,startedAt:Date.now()}));
+  }else{
+   const endedAt=Date.now(),durationSeconds=Math.max(1,Math.floor((endedAt-current.startedAt)/1000));
+   entries.unshift({id:crypto.randomUUID(),label:current.label,startedAt:new Date(current.startedAt).toISOString(),endedAt:new Date(endedAt).toISOString(),date:new Date(current.startedAt).toISOString().slice(0,10),durationSeconds});
+   localStorage.removeItem("rw_active_timer");save();
+  }
+  renderTimeTracker();
+ };
+ $("time-manual").onclick=()=>{
+  const label=prompt("Work description:");if(!label?.trim())return;
+  const hours=Number(prompt("Hours worked (e.g. 1.5):","1"));if(!Number.isFinite(hours)||hours<=0||hours>24){alert("Enter a number between 0 and 24.");return;}
+  const date=prompt("Work date YYYY-MM-DD:",today())||today();
+  entries.unshift({id:crypto.randomUUID(),label:label.trim(),date,durationSeconds:Math.round(hours*3600),manual:true});save();renderTimeTracker();
+ };
+ $("time-export").onclick=()=>csv("renzera-weekly-timesheet.csv",["Date","Work","Duration seconds","Hours"],weekly.map(x=>[x.date,x.label,x.durationSeconds,(Number(x.durationSeconds)||0)/3600]));
+ $("time-table").innerHTML=rowsTable(["Date","Work","Duration","Type"],weekly.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.label)+'</td><td>'+formatDuration(Number(x.durationSeconds)||0)+'</td><td><span class="pill">'+(x.manual?"Manual":"Timer")+'</span></td></tr>').join("")||'<tr><td colspan="4">No time entries this week yet.</td></tr>');
+ if(timerTick)clearInterval(timerTick);
+ if(active)timerTick=setInterval(()=>{const t=activeTimer();if(t&&$("timer-clock"))$("timer-clock").textContent=formatDuration(Math.max(0,Math.floor((Date.now()-t.startedAt)/1000)));},1000);
+}
 function renderBriefing(){const d=data(),apps=d.applications||[],due=apps.filter(x=>x.follow&&x.follow<=today()&&!["Hired","Rejected"].includes(x.status)).length,taskDue=(d.tasks||[]).filter(x=>x.status!=="Completed"&&x.due&&x.due<=today()).length,follow=(d.leads||[]).filter(x=>x.follow&&x.follow<=today()&&!["Client","Lost"].includes(x.status)).length,pending=(d.transactions||[]).filter(x=>x.status!=="Paid").length;$("brief-date").textContent=new Date().toLocaleDateString();$("briefing-stats").innerHTML=[[taskDue,"Tasks due"],[follow+due,"Follow-ups due"],[apps.filter(x=>x.status==="Interview").length,"Interviews"],[pending,"Pending payments"]].map(([n,l])=>'<div><b>'+n+'</b><span>'+l+'</span></div>').join("");$("briefing-tip").textContent=taskDue||follow||due?"Start with overdue tasks and follow-ups, then update your application statuses.":"You're clear on tracked deadlines. Add your next priority to keep momentum.";}
 function csv(name,heads,rows){const text=[heads,...rows].map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
 window.renderWorkstationExtras=()=>{if(!window.RW)return;renderApplications();renderClients();renderIncome();renderBriefing();};
