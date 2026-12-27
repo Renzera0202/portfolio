@@ -1105,7 +1105,7 @@ app.delete(
 // AI ASSISTANT - GEMINI 3.8 FLASH (INTERACTIONS API)
 // API key stays securely in Render Environment
 // ============================================
-app.post("/api/assistant", apiLimiter, async (req, res) => {
+app.post("/api/assistant", apiLimiter, auth, async (req, res) => {
   const prompt = String(req.body?.prompt || "").trim();
 
   if (!prompt || prompt.length > 6000) {
@@ -1292,6 +1292,74 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
   }
 });
 
+
+// Owner-only portable backup and confirmed restore for Workstation data.
+app.get("/api/workstation/backup", apiLimiter, auth, async (_req, res) => {
+  try {
+    const authClient = await googleAuth();
+    const { drive, file } = await workstationDriveFile(authClient);
+    let backup = { tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [], jobLeadAutomation: {} };
+    if (file) {
+      const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
+      try { backup = JSON.parse(response.data || "{}"); } catch { throw new Error("Saved Workstation data is not valid JSON; backup was stopped."); }
+    }
+    const payload = JSON.stringify(backup);
+    if (Buffer.byteLength(payload, "utf8") > 120 * 1024) {
+      return res.status(413).json({ error: "Saved Workstation data exceeds the 120 KB backup limit." });
+    }
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader("Content-Disposition", 'attachment; filename="renzera-workstation-backup.json"');
+    return res.status(200).send(payload);
+  } catch (error) {
+    console.error("Workstation backup failed:", error.message);
+    return res.status(502).json({ error: "Could not create a Workstation backup from Google Drive." });
+  }
+});
+
+app.post("/api/workstation/restore", apiLimiter, auth, async (req, res) => {
+  try {
+    const incoming = req.body?.backup;
+    if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
+      return res.status(400).json({ error: "Choose a valid Workstation backup file." });
+    }
+    const keys = ["tasks", "leads", "notes", "applications", "clients", "transactions"];
+    for (const key of keys) {
+      if (!Array.isArray(incoming[key]) || incoming[key].length > 500) {
+        return res.status(400).json({ error: "Backup is invalid: each Workstation list must contain no more than 500 items." });
+      }
+    }
+    const restored = {
+      tasks: incoming.tasks,
+      leads: incoming.leads,
+      notes: incoming.notes,
+      applications: incoming.applications,
+      clients: incoming.clients,
+      transactions: incoming.transactions,
+      jobLeadAutomation: incoming.jobLeadAutomation && typeof incoming.jobLeadAutomation === "object" && !Array.isArray(incoming.jobLeadAutomation) ? incoming.jobLeadAutomation : {},
+      updatedAt: new Date().toISOString()
+    };
+    const payload = JSON.stringify(restored);
+    if (Buffer.byteLength(payload, "utf8") > 120 * 1024) {
+      return res.status(413).json({ error: "Backup exceeds the 120 KB Workstation storage limit." });
+    }
+    const authClient = await googleAuth();
+    const { drive, file } = await workstationDriveFile(authClient);
+    const media = { mimeType: "application/json", body: payload };
+    if (file) {
+      await drive.files.update({ fileId: file.id, media, fields: "id,name" });
+    } else {
+      await drive.files.create({
+        requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" },
+        media,
+        fields: "id,name"
+      });
+    }
+    return res.json({ ok: true, restoredAt: restored.updatedAt });
+  } catch (error) {
+    console.error("Workstation restore failed:", error.message);
+    return res.status(502).json({ error: "Could not restore Workstation data to Google Drive." });
+  }
+});
 
 // Import an AI-generated lead batch. Owner JWT only; merge into the existing Drive CRM.
 app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => {

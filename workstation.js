@@ -43,5 +43,31 @@ $("calendar-month").value=new Date().toISOString().slice(0,7);$("event-date").va
 async function calendar(){ $("calendar-connect").classList.add("hidden");$("calendar-status").textContent="Loading…";try{const d=await api("/api/workstation/calendar?month="+encodeURIComponent($("calendar-month").value));$("events-list").innerHTML=d.events.map(e=>'<div class="event"><div><strong>'+esc(e.title)+'</strong><small>'+esc(e.date)+'</small></div><button class="btn danger ev-del" data-id="'+esc(e.id)+'">Delete</button></div>').join("")||'<div class="empty">No events this month.</div>';$("events-list").querySelectorAll(".ev-del").forEach(b=>b.onclick=async()=>{if(confirm("Delete calendar event?")){try{await api("/api/workstation/calendar/"+encodeURIComponent(b.dataset.id),{method:"DELETE"});calendar();}catch(e){$("calendar-status").textContent=e.message;}}});$("calendar-status").textContent="✓ Synced with Google Calendar";}catch(e){$("calendar-status").textContent=e.message;}}
 $("calendar-month").onchange=calendar;
 $("event-form").onsubmit=async e=>{e.preventDefault();try{await api("/api/workstation/calendar",{method:"POST",body:JSON.stringify({date:$("event-date").value,title:$("event-title").value.trim()})});$("event-title").value="";calendar();}catch(x){$("calendar-status").textContent=x.message;}};
+$("backup-data").onclick=async()=>{
+ const button=$("backup-data");button.disabled=true;button.textContent="Preparing…";
+ try{
+  const response=await fetch(API+"/api/workstation/backup",{headers:auth()});
+  if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(error.error||"Backup failed.");}
+  const blob=await response.blob(),url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="renzera-workstation-backup-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+  $("sync-status").textContent="✓ Backup downloaded to your device";
+ }catch(error){$("sync-status").textContent=error.message;}
+ finally{button.disabled=false;button.textContent="Backup";}
+};
+$("restore-data").onclick=()=>$("restore-file").click();
+$("restore-file").onchange=async()=>{
+ const file=$("restore-file").files?.[0];if(!file)return;
+ if(file.size>120*1024){alert("Backup file is larger than 120 KB.");$("restore-file").value="";return;}
+ if(!confirm("Restore this backup? Your current Workstation records will be replaced by the records in this file. Download a backup first if you may need the current data.")){$("restore-file").value="";return;}
+ try{
+  const backup=JSON.parse(await file.text());
+  const result=await api("/api/workstation/restore",{method:"POST",body:JSON.stringify({backup})});
+  $("sync-status").textContent="✓ Backup restored. Reloading…";
+  alert("Restore successful. Workstation will reload with the restored records.");
+  location.reload();
+ }catch(error){$("sync-status").textContent="Restore failed: "+error.message;alert("Restore failed: "+error.message);}
+ finally{$("restore-file").value="";}
+};
 window.RW={getData:()=>data,save,api,render,tab};
 })();
