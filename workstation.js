@@ -29,7 +29,33 @@ if(token)start();
 function save(){ $("sync-status").textContent="Saving…";clearTimeout(timer);timer=setTimeout(async()=>{try{await api("/api/workstation/data",{method:"PUT",body:JSON.stringify(data)});$("sync-status").textContent="✓ Saved to Google Drive";}catch(e){$("sync-status").textContent=e.message;}},500);}
 function tab(n){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===n));document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("hidden",p.id!=="page-"+n));if(n==="calendar")calendar();}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
-function render(){metrics();tasks();leads();notes();overview();todayView();renderReminders();if(window.renderWorkstationExtras)window.renderWorkstationExtras();}
+function render(){metrics();tasks();leads();notes();overview();todayView();renderReminders();if(window.renderWorkstationExtras)window.renderWorkstationExtras();globalSearch();}
+function globalSearch(){
+ const q=$("global-search").value.trim().toLowerCase(),root=$("global-search-results");
+ if(!q){root.classList.add("hidden");root.innerHTML="";return;}
+ const sources=[
+  ...data.tasks.map(x=>({kind:"Task",title:x.title,detail:x.description||"",tab:"tasks"})),
+  ...data.leads.map(x=>({kind:"Lead",title:x.name,detail:x.company||x.email||"",tab:"leads"})),
+  ...data.notes.map(x=>({kind:"Note",title:x.title,detail:x.body||"",tab:"notes"})),
+  ...(data.clients||[]).map(x=>({kind:"Client",title:x.name,detail:x.service||x.email||"",tab:"clients"})),
+  ...(data.applications||[]).map(x=>({kind:"Application",title:x.role,detail:x.company||"",tab:"applications"}))
+ ];
+ const found=sources.filter(x=>(x.title+" "+x.detail).toLowerCase().includes(q)).slice(0,30);
+ root.classList.remove("hidden");
+ root.innerHTML=found.map((x,i)=>'<button class="event global-result" data-tab="'+x.tab+'" style="width:100%;text-align:left;border:0;margin:4px 0"><div><strong>'+esc(x.title||"(Untitled)")+'</strong><small>'+x.kind+' · '+esc(x.detail)+'</small></div><span class="pill">Open</span></button>').join("")||'<div class="empty">No matching records.</div>';
+ root.querySelectorAll(".global-result").forEach(b=>b.onclick=()=>{tab(b.dataset.tab);root.classList.add("hidden");});
+}
+$("global-search").oninput=globalSearch;
+$("quick-capture").onclick=()=>{
+ const kind=(prompt("Quick capture type: task, note, or lead","task")||"").trim().toLowerCase();
+ if(!["task","note","lead"].includes(kind))return;
+ const title=prompt(kind==="task"?"Task title:":kind==="note"?"Note title:":"Lead / contact name:");
+ if(!title?.trim())return;
+ if(kind==="task")data.tasks.unshift({id:crypto.randomUUID(),title:title.trim(),description:"",due:"",status:"To Do",priority:"Normal",tags:[],subtasks:[],recurrence:"none"});
+ if(kind==="note")data.notes.unshift({id:crypto.randomUUID(),title:title.trim(),body:prompt("Note details (optional):")||"",updated:new Date().toLocaleDateString()});
+ if(kind==="lead")data.leads.unshift({id:crypto.randomUUID(),name:title.trim(),company:prompt("Company (optional):")||"",email:"",service:"",follow:"",status:"New"});
+ save();render();tab(kind==="task"?"tasks":kind==="note"?"notes":"leads");
+};
 function metrics(){ $("m-tasks").textContent=data.tasks.filter(x=>x.status!=="Completed").length;$("m-leads").textContent=data.leads.filter(x=>!["Client","Lost"].includes(x.status)).length;const today=new Date().toISOString().slice(0,10);$("m-follow").textContent=data.leads.filter(x=>x.follow&&x.follow<=today&&!["Client","Lost"].includes(x.status)).length;$("m-notes").textContent=data.notes.length;}
 function tasks(){
  const root=$("task-board");
