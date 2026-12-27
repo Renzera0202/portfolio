@@ -19,6 +19,7 @@ addTab("applications","Applications");addTab("clients","Clients");addTab("income
 addTab("time","Time Tracker");
 addTab("pipeline","Proposals & Contracts");
 addTab("library","SOP & Templates");
+addTab("meetings","Meeting Notes");
 const brief=document.createElement("div");brief.className="panel";brief.style.marginTop="14px";brief.innerHTML='<div class="panel-head"><div><h2>Daily Briefing</h2><p>Your quick priorities for today</p></div><span class="pill" id="brief-date"></span></div><div class="briefing" id="briefing-stats"></div><p class="hint" id="briefing-tip" style="margin:12px 0 0"></p>';
 $("page-overview").append(brief);
 const data=()=>window.RW?.getData()||{applications:[],clients:[],transactions:[],tasks:[],leads:[],notes:[],timeEntries:[]};
@@ -138,8 +139,16 @@ function renderLibrary(){
   if(del&&confirm("Delete this SOP / template?")){d.templates=items.filter(v=>v.id!==del.dataset.del);save();renderLibrary();}
  };
 }
+function renderMeetings(){
+ const d=data(),a=d.notes||(d.notes=[]),meetings=a.filter(x=>x.type==="meeting"),root=$("extra-meetings");
+ root.innerHTML='<div class="extra-toolbar"><button class="btn primary" id="meeting-add">＋ New meeting note</button><span class="hint">'+meetings.length+' meeting records</span></div><div class="notes-grid" id="meeting-grid"></div>';
+ $("meeting-grid").innerHTML=meetings.map(x=>'<article class="note-card"><span class="pill">'+esc(x.meetingDate||x.updated||"Meeting")+'</span><h3 style="margin-top:8px">'+esc(x.title)+'</h3>'+(x.attendees?'<p><b>Attendees:</b> '+esc(x.attendees)+'</p>':"")+'<p style="margin-top:8px">'+esc(x.body||"")+'</p>'+(Array.isArray(x.actionItems)&&x.actionItems.length?'<div style="margin-top:10px"><b style="font-size:.75rem">Action items</b>'+x.actionItems.map((v,i)=>'<label style="display:block;margin:6px 0;font-size:.75rem"><input type="checkbox" data-meeting="'+esc(x.id)+'" data-index="'+i+'" '+(v.done?"checked":"")+'> '+esc(v.text)+'</label>').join("")+'</div>':"")+'<footer><span>'+((x.actionItems||[]).filter(v=>v.done).length)+'/'+((x.actionItems||[]).length)+' actions done</span><button class="btn danger" data-meeting-del="'+esc(x.id)+'">Delete</button></footer></article>').join("")||'<div class="empty">No meeting notes yet.</div>';
+ $("meeting-add").onclick=()=>{const title=prompt("Meeting title:");if(!title?.trim())return;const meetingDate=prompt("Meeting date YYYY-MM-DD:",today())||today(),attendees=prompt("Attendees (optional):")||"",body=prompt("Meeting notes / decisions:")||"",items=(prompt("Action items separated by commas (optional):")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,20).map(text=>({text,done:false}));a.unshift({id:crypto.randomUUID(),type:"meeting",title:title.trim(),meetingDate,attendees,body,actionItems:items,updated:today()});save();renderMeetings();};
+ $("meeting-grid").querySelectorAll("[data-meeting]").forEach(c=>c.onchange=()=>{const m=meetings.find(x=>x.id===c.dataset.meeting),item=m?.actionItems?.[Number(c.dataset.index)];if(item){item.done=c.checked;save();renderMeetings();}});
+ $("meeting-grid").querySelectorAll("[data-meeting-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete this meeting note?")){d.notes=a.filter(x=>x.id!==b.dataset.meetingDel);save();renderMeetings();}});
+}
 function renderBriefing(){const d=data(),apps=d.applications||[],due=apps.filter(x=>x.follow&&x.follow<=today()&&!["Hired","Rejected"].includes(x.status)).length,taskDue=(d.tasks||[]).filter(x=>x.status!=="Completed"&&x.due&&x.due<=today()).length,follow=(d.leads||[]).filter(x=>x.follow&&x.follow<=today()&&!["Client","Lost"].includes(x.status)).length,pending=(d.transactions||[]).filter(x=>x.status!=="Paid").length;$("brief-date").textContent=new Date().toLocaleDateString();$("briefing-stats").innerHTML=[[taskDue,"Tasks due"],[follow+due,"Follow-ups due"],[apps.filter(x=>x.status==="Interview").length,"Interviews"],[pending,"Pending payments"]].map(([n,l])=>'<div><b>'+n+'</b><span>'+l+'</span></div>').join("");$("briefing-tip").textContent=taskDue||follow||due?"Start with overdue tasks and follow-ups, then update your application statuses.":"You're clear on tracked deadlines. Add your next priority to keep momentum.";}
 function csv(name,heads,rows){const text=[heads,...rows].map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-window.renderWorkstationExtras=()=>{if(!window.RW)return;renderApplications();renderClients();renderIncome();renderTimeTracker();renderPipeline();renderLibrary();renderBriefing();};
+window.renderWorkstationExtras=()=>{if(!window.RW)return;renderApplications();renderClients();renderIncome();renderTimeTracker();renderPipeline();renderLibrary();renderMeetings();renderBriefing();};
 const wait=setInterval(()=>{if(window.RW){clearInterval(wait);window.renderWorkstationExtras();}},100);
 })();
