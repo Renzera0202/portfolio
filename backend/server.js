@@ -1201,7 +1201,7 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
   try {
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
-    if (!file) return res.json({ tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [] });
+    if (!file) return res.json({ tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [], timeEntries: [], invoices: [], templates: [] });
     const response = await drive.files.get(
       { fileId: file.id, alt: "media" },
       { responseType: "text" }
@@ -1217,12 +1217,6 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
       transactions: Array.isArray(data.transactions) ? data.transactions : [],
       timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [],
       invoices: Array.isArray(data.invoices) ? data.invoices : [],
-      templates: Array.isArray(data.templates) ? data.templates : [],
-      timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [],
-      invoices: Array.isArray(data.invoices) ? data.invoices : [],
-      templates: Array.isArray(data.templates) ? data.templates : [],
-      invoices: Array.isArray(data.invoices) ? data.invoices : [],
-      templates: Array.isArray(data.templates) ? data.templates : [],
       templates: Array.isArray(data.templates) ? data.templates : [],
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {}
     });
