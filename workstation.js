@@ -43,6 +43,12 @@ $("calendar-month").value=new Date().toISOString().slice(0,7);$("event-date").va
 async function calendar(){ $("calendar-connect").classList.add("hidden");$("calendar-status").textContent="Loading…";try{const d=await api("/api/workstation/calendar?month="+encodeURIComponent($("calendar-month").value));$("events-list").innerHTML=d.events.map(e=>'<div class="event"><div><strong>'+esc(e.title)+'</strong><small>'+esc(e.date)+'</small></div><button class="btn danger ev-del" data-id="'+esc(e.id)+'">Delete</button></div>').join("")||'<div class="empty">No events this month.</div>';$("events-list").querySelectorAll(".ev-del").forEach(b=>b.onclick=async()=>{if(confirm("Delete calendar event?")){try{await api("/api/workstation/calendar/"+encodeURIComponent(b.dataset.id),{method:"DELETE"});calendar();}catch(e){$("calendar-status").textContent=e.message;}}});$("calendar-status").textContent="✓ Synced with Google Calendar";}catch(e){$("calendar-status").textContent=e.message;}}
 $("calendar-month").onchange=calendar;
 $("event-form").onsubmit=async e=>{e.preventDefault();try{await api("/api/workstation/calendar",{method:"POST",body:JSON.stringify({date:$("event-date").value,title:$("event-title").value.trim()})});$("event-title").value="";calendar();}catch(x){$("calendar-status").textContent=x.message;}};
+const themeRoot=document.documentElement;
+const storedTheme=localStorage.getItem("rw_theme");
+if(storedTheme==="dark"||storedTheme==="light")themeRoot.dataset.theme=storedTheme;
+function syncThemeButton(){const dark=themeRoot.dataset.theme==="dark";$("theme-toggle").textContent=dark?"☀":"☾";$("theme-toggle").setAttribute("aria-label",dark?"Switch to light mode":"Switch to dark mode");}
+syncThemeButton();
+$("theme-toggle").onclick=()=>{themeRoot.dataset.theme=themeRoot.dataset.theme==="dark"?"light":"dark";localStorage.setItem("rw_theme",themeRoot.dataset.theme);syncThemeButton();};
 $("backup-data").onclick=async()=>{
  const button=$("backup-data");button.disabled=true;button.textContent="Preparing…";
  try{
