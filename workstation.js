@@ -130,9 +130,11 @@ function renderReminders(){
  const today=new Date().toISOString().slice(0,10);
  const dueTasks=data.tasks.filter(t=>t.status!=="Completed"&&t.due&&t.due<=today);
  const dueLeads=data.leads.filter(l=>l.follow&&l.follow<=today&&!["Client","Lost"].includes(l.status));
+ const dueApplications=(data.applications||[]).filter(x=>x.follow&&x.follow<=today&&!["Hired","Rejected"].includes(x.status));
  const rows=[
   ...dueTasks.map(t=>({kind:"Task",title:t.title,date:t.due,late:t.due<today,id:t.id})),
-  ...dueLeads.map(l=>({kind:"Follow-up",title:(l.name||"Lead")+" · "+(l.company||"Prospect"),date:l.follow,late:l.follow<today,id:l.id}))
+  ...dueLeads.map(l=>({kind:"Follow-up",title:(l.name||"Lead")+" · "+(l.company||"Prospect"),date:l.follow,late:l.follow<today,id:l.id})),
+  ...dueApplications.map(x=>({kind:"Application follow-up",title:(x.role||"Application")+" · "+(x.company||"Employer"),date:x.follow,late:x.follow<today,id:x.id}))
  ];
  $("reminder-alerts").innerHTML=rows.map(x=>'<div class="event"><div><strong>'+esc(x.title)+'</strong><small>'+x.kind+' · '+(x.late?"Overdue":"Due today")+' · '+esc(x.date)+'</small></div><span class="pill">'+(x.late?"Overdue":"Today")+'</span></div>').join("")||'<div class="empty">No reminders due. You are all caught up.</div>';
 }
