@@ -31,8 +31,57 @@ function tab(n){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle(
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
 function render(){metrics();tasks();leads();notes();overview();todayView();if(window.renderWorkstationExtras)window.renderWorkstationExtras();}
 function metrics(){ $("m-tasks").textContent=data.tasks.filter(x=>x.status!=="Completed").length;$("m-leads").textContent=data.leads.filter(x=>!["Client","Lost"].includes(x.status)).length;const today=new Date().toISOString().slice(0,10);$("m-follow").textContent=data.leads.filter(x=>x.follow&&x.follow<=today&&!["Client","Lost"].includes(x.status)).length;$("m-notes").textContent=data.notes.length;}
-function tasks(){const root=$("task-board");root.innerHTML=stages.map(s=>{const a=data.tasks.filter(t=>t.status===s);return '<div class="lane"><h3>'+esc(s)+' <span class="lane-count">'+a.length+'</span></h3>'+a.map(t=>'<article class="task-card"><strong>'+esc(t.title)+'</strong><p>'+esc(t.description||"")+'</p><div class="card-meta"><span>'+esc(t.due||"No due date")+'</span><select class="field task-stage" data-id="'+esc(t.id)+'" style="width:auto;padding:4px">'+stages.map(v=>'<option '+(v===s?"selected":"")+'>'+esc(v)+'</option>').join("")+'</select></div><div class="card-meta"><button class="btn soft task-edit" data-id="'+esc(t.id)+'">Edit</button><button class="btn danger task-del" data-id="'+esc(t.id)+'">Delete</button></div></article>').join("")+'</div>';}).join("");root.querySelectorAll(".task-stage").forEach(x=>x.onchange=()=>{const t=data.tasks.find(t=>t.id===x.dataset.id);t.status=x.value;save();render();});root.querySelectorAll(".task-del").forEach(x=>x.onclick=()=>{if(confirm("Delete task?")){data.tasks=data.tasks.filter(t=>t.id!==x.dataset.id);save();render();}});root.querySelectorAll(".task-edit").forEach(x=>x.onclick=()=>{const t=data.tasks.find(t=>t.id===x.dataset.id),v=prompt("Task title:",t.title);if(v===null)return;t.title=v;t.description=prompt("Description:",t.description||"")??t.description;save();render();});}
-$("add-task").onclick=()=>{const title=prompt("Task title:");if(!title?.trim())return;data.tasks.unshift({id:crypto.randomUUID(),title:title.trim(),description:prompt("Description (optional):")||"",due:prompt("Due date YYYY-MM-DD (optional):")||"",status:"To Do"});save();render();};
+function tasks(){
+ const root=$("task-board");
+ root.innerHTML=stages.map(stage=>{
+  const list=data.tasks.filter(t=>t.status===stage);
+  return '<div class="lane"><h3>'+esc(stage)+' <span class="lane-count">'+list.length+'</span></h3>'+list.map(t=>{
+   const subtasks=Array.isArray(t.subtasks)?t.subtasks:[];
+   const done=subtasks.filter(x=>x.done).length;
+   const tags=Array.isArray(t.tags)?t.tags:[];
+   return '<article class="task-card"><div class="task-title-row"><strong>'+esc(t.title)+'</strong><span class="priority '+esc((t.priority||"normal").toLowerCase())+'">'+esc(t.priority||"Normal")+'</span></div><p>'+esc(t.description||"")+'</p>'+(tags.length?'<div class="task-tags">'+tags.map(tag=>'<span class="pill">'+esc(tag)+'</span>').join("")+'</div>':"")+'<div class="card-meta"><span>'+esc(t.due||"No due date")+(t.recurrence&&t.recurrence!=="none"?" · ↻ "+esc(t.recurrence):"")+'</span><select class="field task-stage" data-id="'+esc(t.id)+'" style="width:auto;padding:4px">'+stages.map(v=>'<option '+(v===stage?"selected":"")+'>'+esc(v)+'</option>').join("")+'</select></div>'+(subtasks.length?'<div class="task-subtasks"><small>'+done+'/'+subtasks.length+' subtasks</small>'+subtasks.map((sub,i)=>'<label><input type="checkbox" class="task-subtask" data-id="'+esc(t.id)+'" data-index="'+i+'" '+(sub.done?"checked":"")+'> '+esc(sub.text)+'</label>').join("")+'</div>':"")+'<div class="card-meta"><button class="btn soft task-edit" data-id="'+esc(t.id)+'">Edit</button><button class="btn danger task-del" data-id="'+esc(t.id)+'">Delete</button></div></article>';
+  }).join("")+'</div>';
+ }).join("");
+ root.querySelectorAll(".task-stage").forEach(x=>x.onchange=()=>{
+  const task=data.tasks.find(t=>t.id===x.dataset.id);if(!task)return;
+  task.status=x.value;
+  if(x.value==="Completed"&&task.recurrence&&task.recurrence!=="none"){
+   const next=new Date((task.due||new Date().toISOString().slice(0,10))+"T00:00:00Z");
+   if(task.recurrence==="daily")next.setUTCDate(next.getUTCDate()+1);
+   if(task.recurrence==="weekly")next.setUTCDate(next.getUTCDate()+7);
+   if(task.recurrence==="monthly")next.setUTCMonth(next.getUTCMonth()+1);
+   data.tasks.unshift({...task,id:crypto.randomUUID(),due:next.toISOString().slice(0,10),status:"To Do",subtasks:(task.subtasks||[]).map(x=>({...x,done:false}))});
+  }
+  save();render();
+ });
+ root.querySelectorAll(".task-subtask").forEach(x=>x.onchange=()=>{
+  const task=data.tasks.find(t=>t.id===x.dataset.id),sub=task?.subtasks?.[Number(x.dataset.index)];
+  if(sub){sub.done=x.checked;save();render();}
+ });
+ root.querySelectorAll(".task-del").forEach(x=>x.onclick=()=>{if(confirm("Delete task?")){data.tasks=data.tasks.filter(t=>t.id!==x.dataset.id);save();render();}});
+ root.querySelectorAll(".task-edit").forEach(x=>x.onclick=()=>{
+  const t=data.tasks.find(t=>t.id===x.dataset.id);if(!t)return;
+  const title=prompt("Task title:",t.title);if(title===null)return;if(!title.trim())return;
+  t.title=title.trim();t.description=prompt("Description:",t.description||"")??t.description;
+  t.due=prompt("Due date YYYY-MM-DD:",t.due||"")??t.due;
+  t.priority=prompt("Priority: Low, Normal, High, Urgent",t.priority||"Normal")??t.priority;
+  t.tags=(prompt("Tags separated by commas:",(t.tags||[]).join(", "))??(t.tags||[]).join(", ")).split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);
+  t.recurrence=prompt("Repeat: none, daily, weekly, monthly",t.recurrence||"none")??(t.recurrence||"none");
+  const raw=prompt("Subtasks separated by commas:",(t.subtasks||[]).map(x=>x.text).join(", "));
+  if(raw!==null)t.subtasks=raw.split(",").map(x=>x.trim()).filter(Boolean).slice(0,12).map(text=>({text,done:false}));
+  save();render();
+ });
+}
+$("add-task").onclick=()=>{
+ const title=prompt("Task title:");if(!title?.trim())return;
+ const due=prompt("Due date YYYY-MM-DD (optional):")||"";
+ const priority=prompt("Priority: Low, Normal, High, Urgent","Normal")||"Normal";
+ const tags=(prompt("Tags separated by commas (optional):")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);
+ const recurrence=prompt("Repeat: none, daily, weekly, monthly","none")||"none";
+ const subtasks=(prompt("Subtasks separated by commas (optional):")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,12).map(text=>({text,done:false}));
+ data.tasks.unshift({id:crypto.randomUUID(),title:title.trim(),description:prompt("Description (optional):")||"",due,status:"To Do",priority:["Low","Normal","High","Urgent"].includes(priority)?priority:"Normal",tags,subtasks,recurrence:["daily","weekly","monthly"].includes(recurrence)?recurrence:"none"});
+ save();render();
+};
 function leads(){const q=$("lead-search").value.toLowerCase(),a=data.leads.filter(l=>[l.name,l.company,l.email,l.service].join(" ").toLowerCase().includes(q));$("lead-rows").innerHTML=a.map(l=>'<tr><td><b>'+esc(l.name)+'</b><br><span class="hint">'+esc(l.company||"")+(l.location?" · "+esc(l.location):"")+(l.sourceName?" · Source: "+esc(l.sourceName):"")+(l.salary?" · "+esc(l.salary):"")+'</span>'+(l.sourceUrl?'<br><a href="'+esc(l.sourceUrl)+'" target="_blank" rel="noopener noreferrer">View job posting ↗</a>':"")+(l.deadline?'<br><span class="hint">Deadline: '+esc(l.deadline)+'</span>':"")+(l.qualifications||l.fitNotes?'<details style="margin-top:5px"><summary class="hint">Requirements & fit</summary><p class="hint">'+esc(l.qualifications||"")+'</p><p class="hint">'+esc(l.fitNotes||"")+'</p></details>':"")+'</td><td>'+esc(l.email||"")+'</td><td>'+esc(l.service||"")+'</td><td><select class="field lead-stage" data-id="'+esc(l.id)+'" style="min-width:110px;padding:6px">'+leadStages.map(s=>'<option '+(l.status===s?"selected":"")+'>'+s+'</option>').join("")+'</select></td><td>'+esc(l.follow||"—")+'</td><td><button class="btn soft lead-edit" data-id="'+esc(l.id)+'">Edit</button> <button class="btn danger lead-del" data-id="'+esc(l.id)+'">×</button></td></tr>').join("")||'<tr><td colspan="6">No leads yet.</td></tr>';$("lead-rows").querySelectorAll(".lead-stage").forEach(x=>x.onchange=()=>{data.leads.find(l=>l.id===x.dataset.id).status=x.value;save();render();});$("lead-rows").querySelectorAll(".lead-del").forEach(x=>x.onclick=()=>{if(confirm("Delete lead?")){data.leads=data.leads.filter(l=>l.id!==x.dataset.id);save();render();}});$("lead-rows").querySelectorAll(".lead-edit").forEach(x=>x.onclick=()=>{const l=data.leads.find(l=>l.id===x.dataset.id);for(const [k,n] of [["name","Name"],["company","Company"],["email","Email"],["service","Service"],["follow","Follow-up YYYY-MM-DD"]]){const v=prompt(n+":",l[k]||"");if(v===null)return;l[k]=v;}save();render();});}
 $("toggle-ai-import").onclick=()=>{$("ai-import-panel").classList.toggle("hidden");};
 $("lead-search").oninput=leads;$("add-lead").onclick=()=>{const name=prompt("Lead / contact name:");if(!name?.trim())return;data.leads.unshift({id:crypto.randomUUID(),name:name.trim(),company:prompt("Company:")||"",email:prompt("Email:")||"",service:prompt("Service interested in:")||"",follow:prompt("Next follow-up YYYY-MM-DD:")||"",status:"New"});save();render();};
