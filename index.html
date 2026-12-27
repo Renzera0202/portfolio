@@ -317,7 +317,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
   </section>
 
   <section class="section-block reveal" id="client-center">
-    <div class="section-title"><span class="eyebrow">Protected resource library</span><h2>Client Center</h2><p>Explore the available documents and templates. Enter the Workstation owner password when you download or open a file.</p></div>
+    <div class="section-title"><span class="eyebrow">Protected resource library</span><h2>Client Center</h2><p>Explore the available documents and templates. Enter your separate Client Center password when you download or open a file.</p></div>
     <div class="cards">
       <article class="info-card"><i class="fa-solid fa-file-signature"></i><h3>VA Service Agreement</h3><p>General service terms, scope, schedule, payment, confidentiality, ownership, and signatures.</p><p><a href="#" data-client-file="va-service-agreement.html" download><b>Download editable template →</b></a></p></article>
       <article class="info-card"><i class="fa-solid fa-shield-halved"></i><h3>NDA / Confidentiality</h3><p>Template to define how non-public business and client information is protected.</p><p><a href="#" data-client-file="confidentiality-nda.html" download><b>Download editable template →</b></a></p></article>
@@ -345,7 +345,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
  document.querySelectorAll('a[data-client-file]').forEach(link=>link.addEventListener('click',async event=>{
   event.preventDefault();
   const fileName=link.dataset.clientFile;
-  const password=prompt('Enter the Workstation password to access this file:');
+  const password=prompt('Enter the Client Center password to access this file:');
   if(password===null)return;
   if(!password){alert('Please enter the password.');return;}
   const original=link.innerHTML;
@@ -466,7 +466,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
  // Calculator: only evaluates a restricted arithmetic expression.
  let calc='0';function paintCalc(){$('calc-display').value=calc;}document.querySelectorAll('.calc-key').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.key;if(k==='C')calc='0';else if(k==='⌫')calc=calc.length>1?calc.slice(0,-1):'0';else if(k==='='){try{const expr=calc.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(!/^[0-9+*/().% -]+$/.test(expr))throw 0;const result=Function('"use strict";return ('+expr+')')();if(!Number.isFinite(result))throw 0;calc=String(result);}catch{calc='Error';}}else calc=calc==='0'||calc==='Error'?k:calc+k;paintCalc();}));
  // AI calls the portfolio backend; API key must stay in Render, never in this page.
- $('ai-send')?.addEventListener('click',async()=>{const prompt=$('ai-prompt').value.trim();if(!prompt)return;$('ai-send').disabled=true;$('ai-answer').textContent='Thinking…';try{const r=await fetch(API_BASE+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});const d=await r.json();if(!r.ok)throw new Error(d.error||'AI request failed');$('ai-answer').textContent=d.reply;}catch(e){$('ai-answer').textContent=e.message;}finally{$('ai-send').disabled=false;}});
+ $('ai-send')?.addEventListener('click',async()=>{const prompt=$('ai-prompt').value.trim();if(!prompt)return;$('ai-send').disabled=true;$('ai-answer').textContent='Thinking…';try{const ownerToken=sessionStorage.getItem('rw_owner_token')||'';if(!ownerToken)throw new Error('Sign in to your Workstation first to use the private AI assistant.');const r=await fetch(API_BASE+'/api/assistant',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+ownerToken},body:JSON.stringify({prompt})});const d=await r.json();if(!r.ok)throw new Error(d.error||'AI request failed');$('ai-answer').textContent=d.reply;}catch(e){$('ai-answer').textContent=e.message;}finally{$('ai-send').disabled=false;}});
  // Currency conversion using public exchangerate.host-compatible open.er-api endpoint.
  $('currency-go')?.addEventListener('click',async()=>{const from=$('currency-from').value,to=$('currency-to').value,amount=Number($('currency-amount').value);$('currency-result').textContent='Loading rate…';try{const r=await fetch('https://open.er-api.com/v6/latest/'+encodeURIComponent(from));const d=await r.json();if(!r.ok||d.result!=='success')throw new Error('Rate unavailable. Try again later.');const rate=d.rates[to];$('currency-result').textContent=amount.toLocaleString()+' '+from+' = '+(amount*rate).toLocaleString(undefined,{maximumFractionDigits:2})+' '+to+'  ·  Rate: '+rate+'  ·  '+d.time_last_update_utc;}catch(e){$('currency-result').textContent=e.message;}});
  // Work timer and session totals (local browser storage).
