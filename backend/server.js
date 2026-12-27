@@ -9,12 +9,15 @@ import "dotenv/config";
 import crypto from "node:crypto";
 import { discoverJobLeads } from "./job-lead-automation.js";
 import clientCenterFiles from "./client-center-files.js";
+import { isValidCalendarDate, isValidCalendarMonth, safeStringEquals } from "./security-helpers.js";
+
+const WORKSTATION_MAX_BYTES = 1024 * 1024;
 
 const app = express();
 app.set("trust proxy", 1); // Render runs this service behind one trusted proxy.
 app.disable("x-powered-by");
 app.use(helmet());
-app.use(express.json({ limit: "150kb" }));
+app.use(express.json({ limit: WORKSTATION_MAX_BYTES }));
 
 const allowedOrigin = process.env.FRONTEND_ORIGIN;
 
@@ -927,7 +930,7 @@ app.get(
     try {
       const month = String(req.query.month || "");
 
-      if (!/^\d{4}-\d{2}$/.test(month)) {
+      if (!isValidCalendarMonth(month)) {
         return res.status(400).json({
           error: "Choose a valid calendar month."
         });
@@ -994,7 +997,7 @@ app.post(
 
       if (
         typeof date !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !isValidCalendarDate(date) ||
         typeof title !== "string" ||
         !title.trim() ||
         title.length > 120
@@ -1075,7 +1078,7 @@ app.delete(
 // AI ASSISTANT - GEMINI 3.8 FLASH (INTERACTIONS API)
 // API key stays securely in Render Environment
 // ============================================
-app.post("/api/assistant", apiLimiter, async (req, res) => {
+app.post("/api/assistant", apiLimiter, auth, async (req, res) => {
   const prompt = String(req.body?.prompt || "").trim();
 
   if (!prompt || prompt.length > 6000) {
@@ -1240,8 +1243,8 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
-    if (payload.length > 120000) {
-      return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (Buffer.byteLength(payload, "utf8") > WORKSTATION_MAX_BYTES) {
+      return res.status(413).json({ error: "Workstation data is too large (maximum 1 MB)." });
     }
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
@@ -1344,8 +1347,8 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       transactions: Array.isArray(data.transactions) ? data.transactions : [],
       updatedAt: new Date().toISOString()
     });
-    if (payload.length > 120000) {
-      return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (Buffer.byteLength(payload, "utf8") > WORKSTATION_MAX_BYTES) {
+      return res.status(413).json({ error: "Workstation data is too large (maximum 1 MB)." });
     }
     const media = { mimeType: "application/json", body: payload };
     if (file) {
@@ -1411,7 +1414,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     const lastRunAt = new Date().toISOString();
     data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates };
     const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, applications: Array.isArray(data.applications) ? data.applications : [], clients: Array.isArray(data.clients) ? data.clients : [], transactions: Array.isArray(data.transactions) ? data.transactions : [], jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
-    if (payload.length > 120000) return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (Buffer.byteLength(payload, "utf8") > WORKSTATION_MAX_BYTES) return res.status(413).json({ error: "Workstation data is too large (maximum 1 MB)." });
     const media = { mimeType: "application/json", body: payload };
     if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
     else await drive.files.create({ requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" }, media, fields: "id,name" });
@@ -1426,7 +1429,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
 app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
   try {
     const month = String(req.query.month || "");
-    if (!/^\\d{4}-\\d{2}$/.test(month)) return res.status(400).json({ error: "Choose a valid calendar month." });
+    if (!isValidCalendarMonth(month)) return res.status(400).json({ error: "Choose a valid calendar month." });
     const [year, mon] = month.split("-").map(Number);
     const start = new Date(Date.UTC(year, mon - 1, 1));
     const end = new Date(Date.UTC(year, mon, 1));
@@ -1449,7 +1452,7 @@ app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
 app.post("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
   try {
     const { date, title } = req.body || {};
-    if (typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+    if (typeof date !== "string" || !isValidCalendarDate(date) ||
         typeof title !== "string" || !title.trim() || title.length > 120) {
       return res.status(400).json({ error: "Enter a valid date and event title (maximum 120 characters)." });
     }
@@ -1499,11 +1502,8 @@ app.post("/api/client-center/download", clientDownloadLimiter, (req, res) => {
     return res.status(400).json({ error: "Invalid file request." });
   }
 
-  const configuredPassword = requireEnv("OWNER_PASSWORD");
-  const submitted = Buffer.from(password, "utf8");
-  const expected = Buffer.from(configuredPassword, "utf8");
-  const valid = submitted.length === expected.length &&
-    crypto.timingSafeEqual(submitted, expected);
+  const configuredPassword = requireEnv("CLIENT_CENTER_PASSWORD");
+  const valid = safeStringEquals(password, configuredPassword);
 
   if (!valid) {
     return res.status(401).json({ error: "Incorrect password. Please try again." });
