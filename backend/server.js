@@ -45,6 +45,36 @@ function requireEnv(name) {
   return process.env[name];
 }
 
+function isDigits(value) {
+  return typeof value === "string" && value.length > 0 &&
+    [...value].every(character => character >= "0" && character <= "9");
+}
+
+function isValidCalendarMonth(value) {
+  if (typeof value !== "string" || value.length !== 7) return false;
+  const [yearText, monthText] = value.split("-");
+  if (!isDigits(yearText) || yearText.length !== 4 ||
+      !isDigits(monthText) || monthText.length !== 2) return false;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  return year >= 1 && month >= 1 && month <= 12;
+}
+
+function isValidCalendarDate(value) {
+  if (typeof value !== "string" || value.length !== 10) return false;
+  const [yearText, monthText, dayText] = value.split("-");
+  if (!isDigits(yearText) || yearText.length !== 4 ||
+      !isDigits(monthText) || monthText.length !== 2 ||
+      !isDigits(dayText) || dayText.length !== 2) return false;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return year >= 1 && month >= 1 && month <= 12 &&
+    day >= 1 && parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+}
+
 function auth(req, res, next) {
   const value = req.headers.authorization || "";
   const token = value.startsWith("Bearer ")
@@ -927,7 +957,7 @@ app.get(
     try {
       const month = String(req.query.month || "");
 
-      if (!/^\d{4}-\d{2}$/.test(month)) {
+      if (!isValidCalendarMonth(month)) {
         return res.status(400).json({
           error: "Choose a valid calendar month."
         });
@@ -994,7 +1024,7 @@ app.post(
 
       if (
         typeof date !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !isValidCalendarDate(date) ||
         typeof title !== "string" ||
         !title.trim() ||
         title.length > 120
@@ -1240,7 +1270,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
-    if (payload.length > 120000) {
+    if (Buffer.byteLength(payload, "utf8") > 120 * 1024) {
       return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
     }
     const authClient = await googleAuth();
@@ -1344,7 +1374,7 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       transactions: Array.isArray(data.transactions) ? data.transactions : [],
       updatedAt: new Date().toISOString()
     });
-    if (payload.length > 120000) {
+    if (Buffer.byteLength(payload, "utf8") > 120 * 1024) {
       return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
     }
     const media = { mimeType: "application/json", body: payload };
@@ -1411,7 +1441,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     const lastRunAt = new Date().toISOString();
     data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates };
     const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, applications: Array.isArray(data.applications) ? data.applications : [], clients: Array.isArray(data.clients) ? data.clients : [], transactions: Array.isArray(data.transactions) ? data.transactions : [], jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
-    if (payload.length > 120000) return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (Buffer.byteLength(payload, "utf8") > 120 * 1024) return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
     const media = { mimeType: "application/json", body: payload };
     if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
     else await drive.files.create({ requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" }, media, fields: "id,name" });
@@ -1426,7 +1456,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
 app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
   try {
     const month = String(req.query.month || "");
-    if (!/^\\d{4}-\\d{2}$/.test(month)) return res.status(400).json({ error: "Choose a valid calendar month." });
+    if (!isValidCalendarMonth(month)) return res.status(400).json({ error: "Choose a valid calendar month." });
     const [year, mon] = month.split("-").map(Number);
     const start = new Date(Date.UTC(year, mon - 1, 1));
     const end = new Date(Date.UTC(year, mon, 1));
@@ -1449,7 +1479,7 @@ app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
 app.post("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
   try {
     const { date, title } = req.body || {};
-    if (typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+    if (typeof date !== "string" || !isValidCalendarDate(date) ||
         typeof title !== "string" || !title.trim() || title.length > 120) {
       return res.status(400).json({ error: "Enter a valid date and event title (maximum 120 characters)." });
     }
