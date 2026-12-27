@@ -8,7 +8,7 @@ function show(){ $("login-view").classList.add("hidden");$("app-view").classList
 function logout(){token="";sessionStorage.removeItem("rw_owner_token");$("app-view").classList.add("hidden");$("login-view").classList.remove("hidden");$("logout").classList.add("hidden");}
 $("logout").onclick=logout;
 $("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="Checking…";try{const r=await fetch(API+"/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("password").value})}),d=await r.json();if(!r.ok)throw Error(d.error||"Login failed.");token=d.token;sessionStorage.setItem("rw_owner_token",token);$("password").value="";$("login-error").textContent="";await start();}catch(x){$("login-error").textContent=x.message;}};
-async function start(){show();try{data=await api("/api/workstation/data");for(const k of ["tasks","leads","notes","applications","clients","transactions","timeEntries","invoices"])if(!Array.isArray(data[k]))data[k]=[];render();$("sync-status").textContent="✓ Synced with private Google Drive";discoverJobs(false);}catch(e){$("sync-status").textContent=e.message;}}
+async function start(){show();try{data=await api("/api/workstation/data");for(const k of ["tasks","leads","notes","applications","clients","transactions","timeEntries","invoices","templates"])if(!Array.isArray(data[k]))data[k]=[];render();$("sync-status").textContent="✓ Synced with private Google Drive";discoverJobs(false);}catch(e){$("sync-status").textContent=e.message;}}
 async function discoverJobs(force=false){
  const status=$("job-discovery-status"),button=$("discover-job-leads");
  if(!status)return;
