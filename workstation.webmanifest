@@ -1,0 +1,20 @@
+{
+  "id": "./workstation.html",
+  "name": "Renzera Workstation",
+  "short_name": "Workstation",
+  "description": "Private VA work dashboard",
+  "start_url": "./workstation.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6fc",
+  "theme_color": "#f4f6fc",
+  "icons": [
+    {
+      "src": "./assets/workstation-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
