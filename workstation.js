@@ -1,4 +1,24 @@
 (()=>{"use strict";
+let deferredInstallPrompt=null;
+if("serviceWorker" in navigator){
+ window.addEventListener("load",()=>navigator.serviceWorker.register("./workstation-sw.js").catch(error=>console.warn("Workstation offline shell registration failed:",error)));
+}
+window.addEventListener("beforeinstallprompt",event=>{
+ event.preventDefault();deferredInstallPrompt=event;
+ const button=document.getElementById("install-app");if(button)button.classList.remove("hidden");
+});
+window.addEventListener("appinstalled",()=>{
+ deferredInstallPrompt=null;
+ const button=document.getElementById("install-app");if(button)button.classList.add("hidden");
+});
+document.getElementById("install-app")?.addEventListener("click",async()=>{
+ if(!deferredInstallPrompt)return;
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt=null;
+ const button=document.getElementById("install-app");if(button)button.classList.add("hidden");
+});
+
 const API="https://portfolio-8d8g.onrender.com",$=id=>document.getElementById(id),esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let token=sessionStorage.getItem("rw_owner_token")||"",data={tasks:[],leads:[],notes:[]},timer=null;
 const stages=["To Do","In Progress","Review","Completed"],leadStages=["New","Contacted","Qualified","Proposal","Client","Lost"];
