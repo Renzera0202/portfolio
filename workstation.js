@@ -29,7 +29,7 @@ if(token)start();
 function save(){ $("sync-status").textContent="Saving…";clearTimeout(timer);timer=setTimeout(async()=>{try{await api("/api/workstation/data",{method:"PUT",body:JSON.stringify(data)});$("sync-status").textContent="✓ Saved to Google Drive";}catch(e){$("sync-status").textContent=e.message;}},500);}
 function tab(n){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===n));document.querySelectorAll(".tabpage").forEach(p=>p.classList.toggle("hidden",p.id!=="page-"+n));if(n==="calendar")calendar();}
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>tab(b.dataset.tab));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>tab(b.dataset.go));
-function render(){metrics();tasks();leads();notes();overview();todayView();if(window.renderWorkstationExtras)window.renderWorkstationExtras();}
+function render(){metrics();tasks();leads();notes();overview();todayView();renderReminders();if(window.renderWorkstationExtras)window.renderWorkstationExtras();}
 function metrics(){ $("m-tasks").textContent=data.tasks.filter(x=>x.status!=="Completed").length;$("m-leads").textContent=data.leads.filter(x=>!["Client","Lost"].includes(x.status)).length;const today=new Date().toISOString().slice(0,10);$("m-follow").textContent=data.leads.filter(x=>x.follow&&x.follow<=today&&!["Client","Lost"].includes(x.status)).length;$("m-notes").textContent=data.notes.length;}
 function tasks(){
  const root=$("task-board");
@@ -100,6 +100,32 @@ function todayView(){
  const done=items.filter(x=>x.done).length;$("today-progress").textContent=items.length?done+" of "+items.length+" checklist items completed today.":"Add a few steps to build your daily routine.";
 }
 $("add-today-item").onclick=()=>{const text=prompt("What do you want to complete today?");if(!text?.trim())return;data.dailyChecklist.unshift({id:crypto.randomUUID(),text:text.trim().slice(0,180),done:false,date:new Date().toISOString().slice(0,10)});save();todayView();};
+function renderReminders(){
+ const today=new Date().toISOString().slice(0,10);
+ const dueTasks=data.tasks.filter(t=>t.status!=="Completed"&&t.due&&t.due<=today);
+ const dueLeads=data.leads.filter(l=>l.follow&&l.follow<=today&&!["Client","Lost"].includes(l.status));
+ const rows=[
+  ...dueTasks.map(t=>({kind:"Task",title:t.title,date:t.due,late:t.due<today,id:t.id})),
+  ...dueLeads.map(l=>({kind:"Follow-up",title:(l.name||"Lead")+" · "+(l.company||"Prospect"),date:l.follow,late:l.follow<today,id:l.id}))
+ ];
+ $("reminder-alerts").innerHTML=rows.map(x=>'<div class="event"><div><strong>'+esc(x.title)+'</strong><small>'+x.kind+' · '+(x.late?"Overdue":"Due today")+' · '+esc(x.date)+'</small></div><span class="pill">'+(x.late?"Overdue":"Today")+'</span></div>').join("")||'<div class="empty">No reminders due. You are all caught up.</div>';
+}
+$("enable-notifications").onclick=async()=>{
+ const status=$("notification-status");
+ if(!("Notification" in window)){status.textContent="This browser does not support notifications.";return;}
+ try{
+  const permission=await Notification.requestPermission();
+  if(permission!=="granted"){status.textContent="Notifications were not enabled. In-app reminders remain available.";return;}
+  status.textContent="✓ Browser notifications enabled on this device.";
+  const today=new Date().toISOString().slice(0,10),key="rw_notified_"+today;
+  if(localStorage.getItem(key)!=="1"){
+   const dueTasks=data.tasks.filter(t=>t.status!=="Completed"&&t.due&&t.due<=today).length;
+   const dueLeads=data.leads.filter(l=>l.follow&&l.follow<=today&&!["Client","Lost"].includes(l.status)).length;
+   if(dueTasks+dueLeads)new Notification("Renzera Workstation",{body:dueTasks+" task(s) and "+dueLeads+" follow-up(s) need attention."});
+   localStorage.setItem(key,"1");
+  }
+ }catch(error){status.textContent="Could not enable notifications: "+error.message;}
+};
 function overview(){const t=data.tasks.filter(x=>x.status!=="Completed").slice(0,5);$("overview-tasks").innerHTML=t.map(x=>'<div class="event"><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.status)+' · '+esc(x.due||"No due date")+'</small></div></div>').join("")||'<div class="empty">No open tasks.</div>';const l=data.leads.filter(x=>!["Client","Lost"].includes(x.status)).slice(0,5);$("overview-leads").innerHTML=l.map(x=>'<div class="event"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.company||x.service||"Prospect")+'</small></div><span class="pill">'+esc(x.status)+'</span></div>').join("")||'<div class="empty">No active leads.</div>';}
 $("calendar-month").value=new Date().toISOString().slice(0,7);$("event-date").value=new Date().toISOString().slice(0,10);
 async function calendar(){ $("calendar-connect").classList.add("hidden");$("calendar-status").textContent="Loading…";try{const d=await api("/api/workstation/calendar?month="+encodeURIComponent($("calendar-month").value));$("events-list").innerHTML=d.events.map(e=>'<div class="event"><div><strong>'+esc(e.title)+'</strong><small>'+esc(e.date)+'</small></div><button class="btn danger ev-del" data-id="'+esc(e.id)+'">Delete</button></div>').join("")||'<div class="empty">No events this month.</div>';$("events-list").querySelectorAll(".ev-del").forEach(b=>b.onclick=async()=>{if(confirm("Delete calendar event?")){try{await api("/api/workstation/calendar/"+encodeURIComponent(b.dataset.id),{method:"DELETE"});calendar();}catch(e){$("calendar-status").textContent=e.message;}}});$("calendar-status").textContent="✓ Synced with Google Calendar";}catch(e){$("calendar-status").textContent=e.message;}}
