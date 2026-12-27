@@ -1328,10 +1328,16 @@ app.post("/api/workstation/restore", apiLimiter, auth, async (req, res) => {
     if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
       return res.status(400).json({ error: "Choose a valid Workstation backup file." });
     }
-    const keys = ["tasks", "leads", "notes", "applications", "clients", "transactions", "dailyChecklist", "timeEntries", "templates"];
-    for (const key of keys) {
+    const requiredKeys = ["tasks", "leads", "notes", "applications", "clients", "transactions"];
+    const optionalKeys = ["dailyChecklist", "timeEntries", "templates"];
+    for (const key of requiredKeys) {
       if (!Array.isArray(incoming[key]) || incoming[key].length > 500) {
-        return res.status(400).json({ error: "Backup is invalid: each Workstation list must contain no more than 500 items." });
+        return res.status(400).json({ error: "Backup is invalid: each required Workstation list must contain no more than 500 items." });
+      }
+    }
+    for (const key of optionalKeys) {
+      if (incoming[key] !== undefined && (!Array.isArray(incoming[key]) || incoming[key].length > 500)) {
+        return res.status(400).json({ error: "Backup is invalid: optional Workstation lists must contain no more than 500 items." });
       }
     }
     const restored = {
@@ -1341,9 +1347,9 @@ app.post("/api/workstation/restore", apiLimiter, auth, async (req, res) => {
       applications: incoming.applications,
       clients: incoming.clients,
       transactions: incoming.transactions,
-      timeEntries: incoming.timeEntries,
-      templates: incoming.templates,
-      dailyChecklist: incoming.dailyChecklist,
+      timeEntries: Array.isArray(incoming.timeEntries) ? incoming.timeEntries : [],
+      templates: Array.isArray(incoming.templates) ? incoming.templates : [],
+      dailyChecklist: Array.isArray(incoming.dailyChecklist) ? incoming.dailyChecklist : [],
       jobLeadAutomation: incoming.jobLeadAutomation && typeof incoming.jobLeadAutomation === "object" && !Array.isArray(incoming.jobLeadAutomation) ? incoming.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     };
