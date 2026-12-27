@@ -24,6 +24,7 @@ addTab("content","Content Calendar");
 addTab("timezone","Timezone Planner");
 addTab("reports","Client Reports");
 addTab("focus","Focus & Goals");
+addTab("assistant","AI Assistant");
 const brief=document.createElement("div");brief.className="panel";brief.style.marginTop="14px";brief.innerHTML='<div class="panel-head"><div><h2>Daily Briefing</h2><p>Your quick priorities for today</p></div><span class="pill" id="brief-date"></span></div><div class="briefing" id="briefing-stats"></div><p class="hint" id="briefing-tip" style="margin:12px 0 0"></p>';
 $("page-overview").append(brief);
 const data=()=>window.RW?.getData()||{applications:[],clients:[],transactions:[],tasks:[],leads:[],notes:[],timeEntries:[]};
@@ -228,8 +229,29 @@ function renderFocus(){
   if(left<=0){localStorage.removeItem("rw_focus_timer");a.unshift({id:crypto.randomUUID(),type:"focus",title:"25-minute focus session",body:"Completed on "+date,updated:date});save();renderFocus();alert("Focus session complete. Take a short break.");}
  },1000);
 }
+let assistantHistory=[];
+function renderAssistant(){
+ const root=$("extra-assistant");
+ root.innerHTML='<div class="panel" style="padding:15px"><div class="panel-head"><div><h2>Private AI Assistant</h2><p>Writing, planning, summaries, coding help, and VA workflows.</p></div><button class="btn soft" id="assistant-clear">Clear chat</button></div><div id="assistant-chat" style="display:grid;gap:10px;max-height:420px;overflow:auto;margin-bottom:12px"></div><textarea class="field" id="assistant-prompt" rows="3" placeholder="Ask your private AI Assistant…"></textarea><div class="extra-toolbar" style="margin-top:8px"><button class="btn primary" id="assistant-send">Send message</button><span class="hint">Owner login required. Chat history stays in this page session.</span></div><p class="hint" id="assistant-status"></p></div>';
+ const draw=()=>{$("assistant-chat").innerHTML=assistantHistory.map(x=>'<div class="event" style="display:block"><b>'+esc(x.role==="user"?"You":"Assistant")+'</b><p style="white-space:pre-wrap;margin:5px 0 0">'+esc(x.text)+'</p></div>').join("")||'<div class="empty">Your private assistant is ready. Ask your first question.</div>';};
+ draw();
+ $("assistant-clear").onclick=()=>{assistantHistory=[];draw();};
+ const send=async()=>{
+  const input=$("assistant-prompt"),promptText=input.value.trim();if(!promptText)return;
+  assistantHistory.push({role:"user",text:promptText});input.value="";draw();
+  const button=$("assistant-send"),status=$("assistant-status");button.disabled=true;status.textContent="Thinking…";
+  try{
+   const context=assistantHistory.slice(-8).map(x=>(x.role==="user"?"User: ":"Assistant: ")+x.text).join("\n\n");
+   const result=await window.RW.api("/api/assistant",{method:"POST",body:JSON.stringify({prompt:context})});
+   assistantHistory.push({role:"assistant",text:result.reply});status.textContent="✓ Response received.";
+  }catch(error){assistantHistory.push({role:"assistant",text:"I couldn't complete that request: "+error.message});status.textContent="Request failed.";}
+  finally{button.disabled=false;draw();$("assistant-prompt").focus();}
+ };
+ $("assistant-send").onclick=send;
+ $("assistant-prompt").onkeydown=event=>{if(event.key==="Enter"&&(event.metaKey||event.ctrlKey)){event.preventDefault();send();}};
+}
 function renderBriefing(){const d=data(),apps=d.applications||[],due=apps.filter(x=>x.follow&&x.follow<=today()&&!["Hired","Rejected"].includes(x.status)).length,taskDue=(d.tasks||[]).filter(x=>x.status!=="Completed"&&x.due&&x.due<=today()).length,follow=(d.leads||[]).filter(x=>x.follow&&x.follow<=today()&&!["Client","Lost"].includes(x.status)).length,pending=(d.transactions||[]).filter(x=>x.status!=="Paid").length;$("brief-date").textContent=new Date().toLocaleDateString();$("briefing-stats").innerHTML=[[taskDue,"Tasks due"],[follow+due,"Follow-ups due"],[apps.filter(x=>x.status==="Interview").length,"Interviews"],[pending,"Pending payments"]].map(([n,l])=>'<div><b>'+n+'</b><span>'+l+'</span></div>').join("");$("briefing-tip").textContent=taskDue||follow||due?"Start with overdue tasks and follow-ups, then update your application statuses.":"You're clear on tracked deadlines. Add your next priority to keep momentum.";}
 function csv(name,heads,rows){const text=[heads,...rows].map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-window.renderWorkstationExtras=()=>{if(!window.RW)return;renderApplications();renderClients();renderIncome();renderTimeTracker();renderPipeline();renderLibrary();renderMeetings();renderContentCalendar();renderTimezone();renderReports();renderFocus();renderBriefing();};
+window.renderWorkstationExtras=()=>{if(!window.RW)return;renderApplications();renderClients();renderIncome();renderTimeTracker();renderPipeline();renderLibrary();renderMeetings();renderContentCalendar();renderTimezone();renderReports();renderFocus();renderAssistant();renderBriefing();};
 const wait=setInterval(()=>{if(window.RW){clearInterval(wait);window.renderWorkstationExtras();}},100);
 })();
