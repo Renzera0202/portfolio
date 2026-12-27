@@ -1075,7 +1075,7 @@ app.delete(
 // AI ASSISTANT - GEMINI 3.8 FLASH (INTERACTIONS API)
 // API key stays securely in Render Environment
 // ============================================
-app.post("/api/assistant", apiLimiter, auth, async (req, res) => {
+async function assistantHandler(req, res) {
   const prompt = String(req.body?.prompt || "").trim();
 
   if (!prompt || prompt.length > 6000) {
@@ -1178,8 +1178,11 @@ app.post("/api/assistant", apiLimiter, auth, async (req, res) => {
       error: error.message || "AI assistant is currently unavailable."
     });
   }
-});
+}
 
+// Public portfolio assistant remains available; private Workstation AI requires owner JWT.
+app.post("/api/assistant", apiLimiter, assistantHandler);
+app.post("/api/workstation/assistant", apiLimiter, auth, assistantHandler);
 
 // ============================================
 // PRIVATE WORKSTATION DATA (OWNER ONLY)
