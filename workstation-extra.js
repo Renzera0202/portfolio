@@ -22,6 +22,7 @@ addTab("library","SOP & Templates");
 addTab("meetings","Meeting Notes");
 addTab("content","Content Calendar");
 addTab("timezone","Timezone Planner");
+addTab("reports","Client Reports");
 const brief=document.createElement("div");brief.className="panel";brief.style.marginTop="14px";brief.innerHTML='<div class="panel-head"><div><h2>Daily Briefing</h2><p>Your quick priorities for today</p></div><span class="pill" id="brief-date"></span></div><div class="briefing" id="briefing-stats"></div><p class="hint" id="briefing-tip" style="margin:12px 0 0"></p>';
 $("page-overview").append(brief);
 const data=()=>window.RW?.getData()||{applications:[],clients:[],transactions:[],tasks:[],leads:[],notes:[],timeEntries:[]};
@@ -181,8 +182,28 @@ function renderTimezone(){
  $("timezone-add").onclick=()=>{const title=prompt("Meeting title:");if(!title?.trim())return;const localDateTime=prompt("Date and time in the selected base timezone (YYYY-MM-DDTHH:mm):");if(!localDateTime||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/.test(localDateTime))return alert("Use YYYY-MM-DDTHH:mm format.");const baseZone=prompt("Base timezone (e.g. Asia/Manila):","Asia/Manila")||"Asia/Manila";const zones=(prompt("Compare timezones, separated by commas:", "America/New_York, America/Los_Angeles, Europe/London")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);try{zonedDateToUtc(localDateTime,baseZone);zones.forEach(z=>new Intl.DateTimeFormat("en-US",{timeZone:z}).format(new Date()));}catch(error){alert("Invalid timezone or date/time: "+error.message);return;}a.unshift({id:crypto.randomUUID(),type:"timezone",title:title.trim(),localDateTime,baseZone,zones,updated:today()});save();renderTimezone();};
  $("timezone-grid").querySelectorAll("[data-zone-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete this timezone plan?")){d.notes=a.filter(x=>x.id!==b.dataset.zoneDel);save();renderTimezone();}});
 }
+function renderReports(){
+ const d=data(),a=d.notes||(d.notes=[]),reports=a.filter(x=>x.type==="report"),root=$("extra-reports");
+ root.innerHTML='<div class="extra-toolbar"><button class="btn primary" id="report-eod">Generate EOD</button><button class="btn soft" id="report-week">Generate weekly</button><button class="btn soft" id="report-month">Generate monthly</button></div><p class="hint">Create a client-ready summary from the records you track. Choose a client name or leave blank for all clients.</p><div class="notes-grid" id="report-grid"></div>';
+ $("report-grid").innerHTML=reports.map(x=>'<article class="note-card"><span class="pill">'+esc(x.period||"Report")+'</span><h3 style="margin-top:8px">'+esc(x.title)+'</h3><p>'+esc(x.body)+'</p><footer><span>'+esc(x.updated||"")+'</span><span><button class="btn soft" data-report-copy="'+esc(x.id)+'">Copy</button> <button class="btn danger" data-report-del="'+esc(x.id)+'">Delete</button></span></footer></article>').join("")||'<div class="empty">No reports generated yet.</div>';
+ const create=period=>{
+  const client=(prompt("Client name (leave blank for all clients):")||"").trim(),now=new Date(),end=new Date(now),start=new Date(now);
+  if(period==="Weekly")start.setDate(start.getDate()-6);
+  if(period==="Monthly")start.setDate(1);
+  const fmt=x=>x.toISOString().slice(0,10),from=fmt(start),to=fmt(end),match=x=>!client||String(x.client||x.company||x.clientName||"").toLowerCase().includes(client.toLowerCase());
+  const tasks=(d.tasks||[]).filter(x=>match(x)&&x.due&&x.due>=from&&x.due<=to),completed=tasks.filter(x=>x.status==="Completed"),open=tasks.filter(x=>x.status!=="Completed");
+  const leads=(d.leads||[]).filter(match),time=(d.timeEntries||[]).filter(x=>x.date>=from&&x.date<=to&&match(x)),hours=time.reduce((n,x)=>n+(Number(x.durationSeconds)||0),0)/3600;
+  const tx=(d.transactions||[]).filter(x=>x.date>=from&&x.date<=to&&match(x)),income=tx.filter(x=>x.type!=="expense"&&x.type!=="invoice"&&x.status==="Paid").reduce((n,x)=>n+(Number(x.amount)||0),0),expenses=tx.filter(x=>x.type==="expense").reduce((n,x)=>n+(Number(x.amount)||0),0),invoices=(d.transactions||[]).filter(x=>x.type==="invoice"&&match(x)&&!["Paid","Cancelled"].includes(x.status));
+  const lines=[period+" Client Report",client?"Client: "+client:"Client: All tracked clients","Period: "+from+" to "+to,"","WORK SUMMARY","Tasks completed: "+completed.length,"Open / due tasks: "+open.length,"Tracked time: "+hours.toFixed(2)+" hours","Leads / prospects on file: "+leads.length,"","FINANCIAL SUMMARY","Payments received: "+money(income),"Recorded expenses: "+money(expenses),"Net recorded: "+money(income-expenses),"Outstanding invoices: "+invoices.length+" ("+money(invoices.reduce((n,x)=>n+(Number(x.amount)||0),0))+")","","NEXT ACTIONS",...open.slice(0,10).map(x=>"- "+x.title+" ("+x.due+")"),...invoices.slice(0,10).map(x=>"- Follow up invoice "+(x.invoiceNo||"")+" for "+x.client)];
+  const body=lines.join("\n");
+  a.unshift({id:crypto.randomUUID(),type:"report",period,title:period+" report · "+(client||"All clients"),body,updated:today(),from,to,client});
+  save();renderReports();
+ };
+ $("report-eod").onclick=()=>create("EOD");$("report-week").onclick=()=>create("Weekly");$("report-month").onclick=()=>create("Monthly");
+ $("report-grid").onclick=async ev=>{const copy=ev.target.closest("[data-report-copy]"),del=ev.target.closest("[data-report-del]");if(copy){const x=reports.find(v=>v.id===copy.dataset.reportCopy);if(x){try{await navigator.clipboard.writeText(x.body);copy.textContent="Copied";}catch{alert("Clipboard access unavailable.");}}}if(del&&confirm("Delete this report?")){d.notes=a.filter(x=>x.id!==del.dataset.reportDel);save();renderReports();}};
+}
 function renderBriefing(){const d=data(),apps=d.applications||[],due=apps.filter(x=>x.follow&&x.follow<=today()&&!["Hired","Rejected"].includes(x.status)).length,taskDue=(d.tasks||[]).filter(x=>x.status!=="Completed"&&x.due&&x.due<=today()).length,follow=(d.leads||[]).filter(x=>x.follow&&x.follow<=today()&&!["Client","Lost"].includes(x.status)).length,pending=(d.transactions||[]).filter(x=>x.status!=="Paid").length;$("brief-date").textContent=new Date().toLocaleDateString();$("briefing-stats").innerHTML=[[taskDue,"Tasks due"],[follow+due,"Follow-ups due"],[apps.filter(x=>x.status==="Interview").length,"Interviews"],[pending,"Pending payments"]].map(([n,l])=>'<div><b>'+n+'</b><span>'+l+'</span></div>').join("");$("briefing-tip").textContent=taskDue||follow||due?"Start with overdue tasks and follow-ups, then update your application statuses.":"You're clear on tracked deadlines. Add your next priority to keep momentum.";}
 function csv(name,heads,rows){const text=[heads,...rows].map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-window.renderWorkstationExtras=()=>{if(!window.RW)return;renderApplications();renderClients();renderIncome();renderTimeTracker();renderPipeline();renderLibrary();renderMeetings();renderContentCalendar();renderTimezone();renderBriefing();};
+window.renderWorkstationExtras=()=>{if(!window.RW)return;renderApplications();renderClients();renderIncome();renderTimeTracker();renderPipeline();renderLibrary();renderMeetings();renderContentCalendar();renderTimezone();renderReports();renderBriefing();};
 const wait=setInterval(()=>{if(window.RW){clearInterval(wait);window.renderWorkstationExtras();}},100);
 })();
