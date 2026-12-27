@@ -1231,7 +1231,7 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
   try {
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
-    if (!file) return res.json({ tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [] });
+    if (!file) return res.json({ tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [], dailyChecklist: [], timeEntries: [], templates: [] });
     const response = await drive.files.get(
       { fileId: file.id, alt: "media" },
       { responseType: "text" }
@@ -1246,6 +1246,7 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
       clients: Array.isArray(data.clients) ? data.clients : [],
       transactions: Array.isArray(data.transactions) ? data.transactions : [],
       timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [],
+      templates: Array.isArray(data.templates) ? data.templates : [],
       dailyChecklist: Array.isArray(data.dailyChecklist) ? data.dailyChecklist : [],
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {}
     });
@@ -1302,7 +1303,7 @@ app.get("/api/workstation/backup", apiLimiter, auth, async (_req, res) => {
   try {
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
-    let backup = { tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [], dailyChecklist: [], timeEntries: [], jobLeadAutomation: {} };
+    let backup = { tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [], dailyChecklist: [], timeEntries: [], templates: [], jobLeadAutomation: {} };
     if (file) {
       const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
       try { backup = JSON.parse(response.data || "{}"); } catch { throw new Error("Saved Workstation data is not valid JSON; backup was stopped."); }
@@ -1326,7 +1327,7 @@ app.post("/api/workstation/restore", apiLimiter, auth, async (req, res) => {
     if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
       return res.status(400).json({ error: "Choose a valid Workstation backup file." });
     }
-    const keys = ["tasks", "leads", "notes", "applications", "clients", "transactions", "dailyChecklist", "timeEntries"];
+    const keys = ["tasks", "leads", "notes", "applications", "clients", "transactions", "dailyChecklist", "timeEntries", "templates"];
     for (const key of keys) {
       if (!Array.isArray(incoming[key]) || incoming[key].length > 500) {
         return res.status(400).json({ error: "Backup is invalid: each Workstation list must contain no more than 500 items." });
@@ -1340,6 +1341,7 @@ app.post("/api/workstation/restore", apiLimiter, auth, async (req, res) => {
       clients: incoming.clients,
       transactions: incoming.transactions,
       timeEntries: incoming.timeEntries,
+      templates: incoming.templates,
       dailyChecklist: incoming.dailyChecklist,
       jobLeadAutomation: incoming.jobLeadAutomation && typeof incoming.jobLeadAutomation === "object" && !Array.isArray(incoming.jobLeadAutomation) ? incoming.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
@@ -1514,7 +1516,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     if (data.leads.length + added.length > 500) return res.status(409).json({ error: "CRM capacity reached (500 leads). Archive older leads before importing." });
     const lastRunAt = new Date().toISOString();
     data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates };
-    const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, applications: Array.isArray(data.applications) ? data.applications : [], clients: Array.isArray(data.clients) ? data.clients : [], transactions: Array.isArray(data.transactions) ? data.transactions : [], jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
+    const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, applications: Array.isArray(data.applications) ? data.applications : [], clients: Array.isArray(data.clients) ? data.clients : [], transactions: Array.isArray(data.transactions) ? data.transactions : [], dailyChecklist: Array.isArray(data.dailyChecklist) ? data.dailyChecklist : [], timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [], templates: Array.isArray(data.templates) ? data.templates : [], jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
     if (Buffer.byteLength(payload, "utf8") > 120 * 1024) return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
     const media = { mimeType: "application/json", body: payload };
     if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
