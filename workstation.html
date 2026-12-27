@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f4f6fc">
 <title>Renzera Workstation | Private</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4f6fc;--paper:#fff;--ink:#19243d;--muted:#7d879b;--line:#e7eaf2;--blue:#a9c4f5;--lav:#c9c4f4;--orange:#f0a16b;--green:#80bea5;--shadow:0 14px 40px #28395d12}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#e8e9ff 0,transparent 32%),radial-gradient(circle at 0 20%,#e4efff 0,transparent 30%),var(--bg);color:var(--ink);font:14px/1.5 "DM Sans",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
@@ -63,6 +63,67 @@ header{height:70px;background:rgba(255,255,255,.78);border-bottom:1px solid rgba
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 
+
+/* Renzera Workstation — clean light refresh */
+:root{
+ --bg:#F6F7F9;--paper:#FFFFFF;--ink:#111827;--muted:#4B5563;--line:#E5E7EB;
+ --blue:#1D4ED8;--amber:#B45309;--shadow:0 8px 24px rgba(17,24,39,.045);
+}
+html{background:#F6F7F9}
+body{background:#F6F7F9!important;color:#111827!important;font-family:"Inter",sans-serif!important;letter-spacing:0!important}
+h1,h2,h3,.brand,.metric strong,.panel h2,.lane h3,.note-card h3{font-family:"Space Grotesk",sans-serif!important}
+header{background:#FFFFFF!important;border-bottom:1px solid #E5E7EB!important;box-shadow:0 2px 8px rgba(17,24,39,.025);backdrop-filter:none!important}
+.brand{font-weight:700!important;color:#111827!important}
+.brandmark{background:#1D4ED8!important;color:#fff!important;border-radius:12px!important;box-shadow:none!important}
+.wrap{max-width:1500px}
+.intro h1{color:#111827!important;font-weight:700!important;letter-spacing:-.04em!important}
+.eyebrow{color:#1D4ED8!important}
+.intro p,.sync,.hint,.panel-head p{color:#4B5563!important}
+.metric,.panel{background:#FFFFFF!important;border:1px solid #E5E7EB!important;border-radius:12px!important;box-shadow:0 4px 16px rgba(17,24,39,.035)!important;backdrop-filter:none!important}
+.metric:nth-child(n){background:#FFFFFF!important}
+.metric span{color:#4B5563!important}
+.metric strong{color:#111827!important}
+.tabs{background:#FFFFFF!important;border:1px solid #E5E7EB!important;border-radius:12px!important;box-shadow:none!important}
+.tab{border-radius:9px!important;color:#4B5563!important;font-family:"Inter",sans-serif!important;font-weight:600!important}
+.tab.active{background:#1D4ED8!important;color:#FFFFFF!important;border-color:#1D4ED8!important;box-shadow:none!important}
+.btn{min-height:48px!important;padding:0 16px!important;border:1px solid #111827!important;border-radius:12px!important;background:#FFFFFF!important;color:#111827!important;font-family:"Inter",sans-serif!important;font-weight:700!important;box-shadow:none!important}
+.btn.primary{background:#1D4ED8!important;color:#FFFFFF!important;border-color:#1D4ED8!important}
+.btn.soft{background:#FFFFFF!important;color:#111827!important;border-color:#374151!important}
+.btn.danger{background:#FFFFFF!important;color:#B45309!important;border-color:#B45309!important}
+.field{min-height:48px;border:1px solid #E5E7EB!important;border-radius:12px!important;background:#FFFFFF!important;color:#111827!important;font-family:"Inter",sans-serif!important}
+.field:focus{border-color:#1D4ED8!important;box-shadow:0 0 0 3px rgba(29,78,216,.12)!important}
+.lane{background:#F6F7F9!important;border:1px solid #E5E7EB!important;border-radius:12px!important}
+.task-card,.extra-card,.note-card,.event{border-radius:12px!important;border-color:#E5E7EB!important;box-shadow:none!important}
+.empty{background:#FFFFFF!important;border:1px dashed #E5E7EB!important;border-radius:12px!important;color:#4B5563!important}
+.lead-table th,.lead-table td,.extra-table th,.extra-table td{border-color:#E5E7EB!important}
+.pill{background:#EFF6FF!important;color:#1D4ED8!important;border-radius:8px!important}
+#leads-v2-root .lead-v2-tabs,#leads-v2-root .lead-v2-actions{gap:8px!important}
+#leads-v2-root .lead-v2-tab{min-height:48px!important;padding:0 16px!important;border:1px solid #E5E7EB!important;border-radius:12px!important;background:#FFFFFF!important;color:#111827!important;font:600 .84rem "Inter",sans-serif!important}
+#leads-v2-root .lead-v2-tab.active{background:#1D4ED8!important;color:#FFFFFF!important;border-color:#1D4ED8!important}
+#leads-v2-root .lead-v2-count span{background:#FFFFFF!important;border:1px solid #E5E7EB!important;border-radius:10px!important;color:#4B5563!important}
+#leads-v2-root .lead-v2-controls{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px!important}
+#leads-v2-root .lead-v2-controls label{display:grid;gap:5px;min-width:0}
+#leads-v2-root .lead-v2-tablewrap{border:1px solid #E5E7EB!important;border-radius:12px!important;background:#FFFFFF}
+#leads-v2-root .lead-v2-table{background:#FFFFFF!important}
+#leads-v2-root .lead-v2-table th{background:#F6F7F9!important;color:#4B5563!important;font-family:"Inter",sans-serif!important}
+#leads-v2-root .lead-v2-table td{color:#111827!important;border-color:#E5E7EB!important}
+#leads-v2-root .lead-v2-table a{color:#1D4ED8!important}
+#leads-v2-root .lead-v2-status{display:inline-flex;align-items:center;min-height:26px;padding:4px 9px;border-radius:8px;font-size:.7rem;font-weight:700;white-space:nowrap}
+#leads-v2-root .lead-v2-status.is-new{background:#EFF6FF;color:#1D4ED8}
+#leads-v2-root .lead-v2-status.is-follow{background:#FEF3C7;color:#B45309}
+#leads-v2-root .lead-v2-modal>div{border-radius:12px!important}
+#leads-v2-root .lead-v2-modal textarea{border-color:#E5E7EB!important;border-radius:12px!important;font-family:"Inter",sans-serif!important}
+@media(max-width:900px){#leads-v2-root .lead-v2-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){
+ header{padding:0 14px!important}
+ .brandmark{width:34px;height:34px}
+ .wrap{padding-left:14px!important;padding-right:14px!important}
+ .intro h1{font-size:1.8rem!important}
+ #leads-v2-root .lead-v2-controls{grid-template-columns:1fr 1fr}
+ #leads-v2-root .lead-v2-actions>.btn{flex:1 1 auto}
+ #leads-v2-root .lead-v2-table{min-width:1120px}
+}
+
 </style>
 </head>
 <body>
@@ -89,7 +150,7 @@ header{height:70px;background:rgba(255,255,255,.78);border-bottom:1px solid rgba
    <label><span class="hint">Contacts</span><select class="field" id="lead-v2-contact"><option value="">Any</option><option value="yes">Listed</option><option value="no">Not listed</option></select></label>
   </div>
   <div class="lead-v2-actions"><div class="lead-source-links"><b>Trusted PH job boards:</b> <a href="https://www.onlinejobs.ph/jobseekers/jobsearch?jobkeyword=virtual%20assistant" target="_blank" rel="noopener">OnlineJobs.ph</a> · <a href="https://ph.jobstreet.com/virtual-assistant-jobs" target="_blank" rel="noopener">JobStreet PH</a> · <a href="https://ph.indeed.com/jobs?q=virtual+assistant&l=Philippines" target="_blank" rel="noopener">Indeed PH</a> · <a href="https://www.kalibrr.com/" target="_blank" rel="noopener">Kalibrr</a> · <a href="https://www.virtualstaff.ph/en-ph/find-jobs" target="_blank" rel="noopener">VirtualStaff.ph</a></div><button class="btn soft" id="lead-v2-select-all-button">Select All</button><input class="lead-v2-check" type="checkbox" id="lead-v2-select-all" hidden><span class="hint" id="lead-v2-selected-count">0 selected</span><button class="btn danger" id="lead-v2-delete">Delete selected</button><button class="btn soft" id="lead-v2-undo" disabled>↶ Undo</button></div>
-  <div class="lead-v2-tablewrap"><table class="lead-v2-table"><thead><tr><th><input class="lead-v2-check" type="checkbox" aria-label="Select all filtered" disabled></th><th>Company</th><th>Position / Business</th><th>Website</th><th>Email</th><th>Contact number</th><th>Source link</th><th>Date found</th><th>Proposal / Edit</th></tr></thead><tbody id="lead-v2-rows"></tbody></table></div>
+  <div class="lead-v2-tablewrap"><table class="lead-v2-table"><thead><tr><th><input class="lead-v2-check" type="checkbox" aria-label="Select all filtered" disabled></th><th>Company</th><th>Position / Business</th><th>Website</th><th>Email</th><th>Contact number</th><th>Source link</th><th>Date found</th><th>Status</th><th>Proposal / Edit</th></tr></thead><tbody id="lead-v2-rows"></tbody></table></div>
   <p class="lead-v2-note">Leave unavailable contact details blank. Every new Work Lead must include a direct link from a trusted Philippine job board.</p>
  </div>
  <div id="ai-import-panel" class="empty"><strong>Automatic job discovery</strong><p class="hint">Searches recent VA and administrative openings from the Indeed Philippines feed. New records must have a direct original posting link. If the feed is unavailable, use the approved Philippine job-board links above.</p><button class="btn primary" id="discover-job-leads">Find and import jobs now</button><span id="job-discovery-status" class="hint"></span></div>
