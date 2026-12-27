@@ -1260,7 +1260,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
   try {
     const data = req.body || {};
     const validArray = key => Array.isArray(data[key]) && data[key].length <= 500;
-    if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions")) {
+    if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions") || !validArray("dailyChecklist") || !validArray("timeEntries") || !validArray("templates")) {
       return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
     const payload = JSON.stringify({
@@ -1272,6 +1272,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       transactions: data.transactions,
       timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [],
       dailyChecklist: Array.isArray(data.dailyChecklist) ? data.dailyChecklist : [],
+      templates: Array.isArray(data.templates) ? data.templates : [],
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
@@ -1448,6 +1449,10 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       applications: Array.isArray(data.applications) ? data.applications : [],
       clients: Array.isArray(data.clients) ? data.clients : [],
       transactions: Array.isArray(data.transactions) ? data.transactions : [],
+      dailyChecklist: Array.isArray(data.dailyChecklist) ? data.dailyChecklist : [],
+      timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [],
+      templates: Array.isArray(data.templates) ? data.templates : [],
+      jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
     if (Buffer.byteLength(payload, "utf8") > 120 * 1024) {
