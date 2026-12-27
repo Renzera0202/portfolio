@@ -21,6 +21,7 @@ addTab("pipeline","Proposals & Contracts");
 addTab("library","SOP & Templates");
 addTab("meetings","Meeting Notes");
 addTab("content","Content Calendar");
+addTab("timezone","Timezone Planner");
 const brief=document.createElement("div");brief.className="panel";brief.style.marginTop="14px";brief.innerHTML='<div class="panel-head"><div><h2>Daily Briefing</h2><p>Your quick priorities for today</p></div><span class="pill" id="brief-date"></span></div><div class="briefing" id="briefing-stats"></div><p class="hint" id="briefing-tip" style="margin:12px 0 0"></p>';
 $("page-overview").append(brief);
 const data=()=>window.RW?.getData()||{applications:[],clients:[],transactions:[],tasks:[],leads:[],notes:[],timeEntries:[]};
@@ -161,8 +162,27 @@ function renderContentCalendar(){
   if(del&&confirm("Delete this content plan?")){d.notes=a.filter(v=>v.id!==del.dataset.delContent);save();renderContentCalendar();}
  };
 }
+const commonZones=["Asia/Manila","America/New_York","America/Los_Angeles","America/Chicago","Europe/London","Europe/Paris","Australia/Sydney","UTC"];
+function zonedDateToUtc(value,zone){
+ const [date,time]=value.split("T"),[y,m,d]=date.split("-").map(Number),[hh,mm]=time.split(":").map(Number);
+ const target=Date.UTC(y,m-1,d,hh,mm);let guess=target;
+ for(let i=0;i<4;i++){
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(guess));
+  const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+  const represented=Date.UTC(Number(p.year),Number(p.month)-1,Number(p.day),Number(p.hour),Number(p.minute));
+  guess+=target-represented;
+ }
+ return new Date(guess);
+}
+function renderTimezone(){
+ const d=data(),a=d.notes||(d.notes=[]),items=a.filter(x=>x.type==="timezone"),root=$("extra-timezone");
+ root.innerHTML='<div class="extra-toolbar"><button class="btn primary" id="timezone-add">＋ Plan a meeting</button><span class="hint">Convert one meeting time across client timezones.</span></div><div class="notes-grid" id="timezone-grid"></div>';
+ $("timezone-grid").innerHTML=items.map(x=>{let utc;try{utc=zonedDateToUtc(x.localDateTime,x.baseZone);}catch{return "";}const conversions=(x.zones||[]).map(zone=>'<div class="event"><div><strong>'+esc(zone)+'</strong><small>'+new Intl.DateTimeFormat(undefined,{timeZone:zone,weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(utc)+'</small></div></div>').join("");return '<article class="note-card"><h3>'+esc(x.title)+'</h3><p class="hint">Base: '+esc(x.baseZone)+' · '+esc(x.localDateTime.replace("T"," "))+'</p><div style="margin-top:10px">'+conversions+'</div><footer><span>UTC: '+utc.toISOString()+'</span><button class="btn danger" data-zone-del="'+esc(x.id)+'">Delete</button></footer></article>';}).join("")||'<div class="empty">No meeting time plans yet.</div>';
+ $("timezone-add").onclick=()=>{const title=prompt("Meeting title:");if(!title?.trim())return;const localDateTime=prompt("Date and time in the selected base timezone (YYYY-MM-DDTHH:mm):");if(!localDateTime||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/.test(localDateTime))return alert("Use YYYY-MM-DDTHH:mm format.");const baseZone=prompt("Base timezone (e.g. Asia/Manila):","Asia/Manila")||"Asia/Manila";const zones=(prompt("Compare timezones, separated by commas:", "America/New_York, America/Los_Angeles, Europe/London")||"").split(",").map(x=>x.trim()).filter(Boolean).slice(0,8);try{zonedDateToUtc(localDateTime,baseZone);zones.forEach(z=>new Intl.DateTimeFormat("en-US",{timeZone:z}).format(new Date()));}catch(error){alert("Invalid timezone or date/time: "+error.message);return;}a.unshift({id:crypto.randomUUID(),type:"timezone",title:title.trim(),localDateTime,baseZone,zones,updated:today()});save();renderTimezone();};
+ $("timezone-grid").querySelectorAll("[data-zone-del]").forEach(b=>b.onclick=()=>{if(confirm("Delete this timezone plan?")){d.notes=a.filter(x=>x.id!==b.dataset.zoneDel);save();renderTimezone();}});
+}
 function renderBriefing(){const d=data(),apps=d.applications||[],due=apps.filter(x=>x.follow&&x.follow<=today()&&!["Hired","Rejected"].includes(x.status)).length,taskDue=(d.tasks||[]).filter(x=>x.status!=="Completed"&&x.due&&x.due<=today()).length,follow=(d.leads||[]).filter(x=>x.follow&&x.follow<=today()&&!["Client","Lost"].includes(x.status)).length,pending=(d.transactions||[]).filter(x=>x.status!=="Paid").length;$("brief-date").textContent=new Date().toLocaleDateString();$("briefing-stats").innerHTML=[[taskDue,"Tasks due"],[follow+due,"Follow-ups due"],[apps.filter(x=>x.status==="Interview").length,"Interviews"],[pending,"Pending payments"]].map(([n,l])=>'<div><b>'+n+'</b><span>'+l+'</span></div>').join("");$("briefing-tip").textContent=taskDue||follow||due?"Start with overdue tasks and follow-ups, then update your application statuses.":"You're clear on tracked deadlines. Add your next priority to keep momentum.";}
 function csv(name,heads,rows){const text=[heads,...rows].map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
-window.renderWorkstationExtras=()=>{if(!window.RW)return;renderApplications();renderClients();renderIncome();renderTimeTracker();renderPipeline();renderLibrary();renderMeetings();renderContentCalendar();renderBriefing();};
+window.renderWorkstationExtras=()=>{if(!window.RW)return;renderApplications();renderClients();renderIncome();renderTimeTracker();renderPipeline();renderLibrary();renderMeetings();renderContentCalendar();renderTimezone();renderBriefing();};
 const wait=setInterval(()=>{if(window.RW){clearInterval(wait);window.renderWorkstationExtras();}},100);
 })();
