@@ -1,0 +1,27 @@
+name: Workstation checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check JavaScript syntax
+        run: |
+          node --check backend/server.js
+          node --check backend/job-lead-automation.js
+          node --check backend/client-center-files.js
+          node --check workstation.js
+          node --check workstation-extra.js
+          node --check workstation-sw.js
+      - name: Validate PWA manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('workstation.webmanifest', 'utf8')); console.log('Manifest JSON is valid.')"

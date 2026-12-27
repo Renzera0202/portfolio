@@ -1260,7 +1260,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
   try {
     const data = req.body || {};
     const validArray = key => Array.isArray(data[key]) && data[key].length <= 500;
-    if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions")) {
+    if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions") || !validArray("dailyChecklist") || !validArray("timeEntries") || !validArray("templates")) {
       return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
     const payload = JSON.stringify({
@@ -1272,6 +1272,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       transactions: data.transactions,
       timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [],
       dailyChecklist: Array.isArray(data.dailyChecklist) ? data.dailyChecklist : [],
+      templates: Array.isArray(data.templates) ? data.templates : [],
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
@@ -1327,10 +1328,16 @@ app.post("/api/workstation/restore", apiLimiter, auth, async (req, res) => {
     if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
       return res.status(400).json({ error: "Choose a valid Workstation backup file." });
     }
-    const keys = ["tasks", "leads", "notes", "applications", "clients", "transactions", "dailyChecklist", "timeEntries", "templates"];
-    for (const key of keys) {
+    const requiredKeys = ["tasks", "leads", "notes", "applications", "clients", "transactions"];
+    const optionalKeys = ["dailyChecklist", "timeEntries", "templates"];
+    for (const key of requiredKeys) {
       if (!Array.isArray(incoming[key]) || incoming[key].length > 500) {
-        return res.status(400).json({ error: "Backup is invalid: each Workstation list must contain no more than 500 items." });
+        return res.status(400).json({ error: "Backup is invalid: each required Workstation list must contain no more than 500 items." });
+      }
+    }
+    for (const key of optionalKeys) {
+      if (incoming[key] !== undefined && (!Array.isArray(incoming[key]) || incoming[key].length > 500)) {
+        return res.status(400).json({ error: "Backup is invalid: optional Workstation lists must contain no more than 500 items." });
       }
     }
     const restored = {
@@ -1340,9 +1347,9 @@ app.post("/api/workstation/restore", apiLimiter, auth, async (req, res) => {
       applications: incoming.applications,
       clients: incoming.clients,
       transactions: incoming.transactions,
-      timeEntries: incoming.timeEntries,
-      templates: incoming.templates,
-      dailyChecklist: incoming.dailyChecklist,
+      timeEntries: Array.isArray(incoming.timeEntries) ? incoming.timeEntries : [],
+      templates: Array.isArray(incoming.templates) ? incoming.templates : [],
+      dailyChecklist: Array.isArray(incoming.dailyChecklist) ? incoming.dailyChecklist : [],
       jobLeadAutomation: incoming.jobLeadAutomation && typeof incoming.jobLeadAutomation === "object" && !Array.isArray(incoming.jobLeadAutomation) ? incoming.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     };
@@ -1448,6 +1455,10 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       applications: Array.isArray(data.applications) ? data.applications : [],
       clients: Array.isArray(data.clients) ? data.clients : [],
       transactions: Array.isArray(data.transactions) ? data.transactions : [],
+      dailyChecklist: Array.isArray(data.dailyChecklist) ? data.dailyChecklist : [],
+      timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [],
+      templates: Array.isArray(data.templates) ? data.templates : [],
+      jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
     if (Buffer.byteLength(payload, "utf8") > 120 * 1024) {
