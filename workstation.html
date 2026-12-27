@@ -19,10 +19,41 @@ header{height:76px;display:flex;align-items:center;justify-content:space-between
 .board{display:grid;grid-template-columns:repeat(4,minmax(210px,1fr));gap:11px;overflow-x:auto;padding-bottom:8px}.lane{background:#f6f7fb;border:1px solid #e9ecf3;border-radius:14px;padding:11px;min-height:240px}.lane h3{font:800 .78rem Manrope;margin:2px 0 11px;display:flex;justify-content:space-between}.lane-count{color:var(--muted);font:700 .7rem "DM Sans"}.task-card{background:#fff;border:1px solid #e7eaf1;border-radius:11px;padding:12px;margin:8px 0;box-shadow:0 4px 12px #26385808}.task-card strong{font-size:.83rem}.task-card p{color:var(--muted);font-size:.74rem;margin:5px 0}.card-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:9px;color:var(--muted);font-size:.68rem}.pill{display:inline-flex;border-radius:999px;padding:4px 8px;background:#eef2fc;color:#5e6d91;font-size:.66rem;font-weight:800}.lead-table{width:100%;border-collapse:collapse;min-width:720px}.lead-table th,.lead-table td{text-align:left;border-bottom:1px solid var(--line);padding:11px 9px;font-size:.78rem}.lead-table th{color:var(--muted);font-size:.68rem;text-transform:uppercase;letter-spacing:.07em}.table-wrap{overflow:auto}.notes-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.note-card{padding:14px;border-radius:13px;background:#fffdf6;border:1px solid #f0e7ce;min-height:130px}.note-card h3{margin:0 0 7px;font:800 .85rem Manrope}.note-card p{white-space:pre-wrap;color:#697184;font-size:.78rem;margin:0}.note-card footer{display:flex;justify-content:space-between;margin-top:12px;font-size:.68rem;color:var(--muted)}
 .calendar-layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.calendar-list{display:grid;gap:8px}.event{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:#f7f8fc;border-radius:10px}.event strong{font-size:.8rem}.event small{display:block;color:var(--muted)}.hint{color:var(--muted);font-size:.74rem}.login{max-width:430px;margin:11vh auto;padding:30px}.login h1{font:800 1.7rem Manrope;margin:8px 0}.login p{color:var(--muted)}.login .field{margin:7px 0}.error{color:#b84f4f;font-size:.78rem;min-height:20px}
 @media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}.grid2,.calendar-layout{grid-template-columns:1fr}.notes-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){header{height:66px}.intro{align-items:start;flex-direction:column}.sync{text-align:left}.metrics{gap:8px}.metric{padding:13px}.metric strong{font-size:1.45rem}.notes-grid{grid-template-columns:1fr}.formrow{grid-template-columns:1fr}.panel{padding:15px}}
+
+/* Phase 3: system-friendly theme and iPhone-like mobile navigation */
+:root{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101522;--paper:#192235;--ink:#edf2ff;--muted:#a0abc0;--line:#303b50;--shadow:0 14px 40px #0005}
+:root[data-theme="dark"] body{background:radial-gradient(circle at 85% 0,#292647 0,transparent 32%),radial-gradient(circle at 0 20%,#172b43 0,transparent 30%),var(--bg);color:var(--ink)}
+:root[data-theme="dark"] header{background:#141d2ddd;border-color:#303b50}
+:root[data-theme="dark"] .metric,:root[data-theme="dark"] .panel,:root[data-theme="dark"] .extra-card{background:#192235;border-color:#303b50;color:var(--ink)}
+:root[data-theme="dark"] .metric:nth-child(2),:root[data-theme="dark"] .metric:nth-child(3),:root[data-theme="dark"] .metric:nth-child(4){background:#1c2940}
+:root[data-theme="dark"] .tab,:root[data-theme="dark"] .btn.soft,:root[data-theme="dark"] .btn{background:#27334a;color:#e7edff;border-color:#3a4760}
+:root[data-theme="dark"] .tab.active,:root[data-theme="dark"] .btn.primary{background:#dce6ff;color:#18233b;border-color:#dce6ff}
+:root[data-theme="dark"] .field{background:#111a2a;color:#edf2ff;border-color:#3a4760}
+:root[data-theme="dark"] .lane,:root[data-theme="dark"] .empty,:root[data-theme="dark"] .event,:root[data-theme="dark"] .briefing div{background:#202c41;border-color:#36445c;color:#e7edff}
+:root[data-theme="dark"] .task-card,:root[data-theme="dark"] .note-card{background:#1c2940;border-color:#35425a;color:#edf2ff}
+:root[data-theme="dark"] .note-card p{color:#c0c9d9}
+:root[data-theme="dark"] .pill{background:#2b3b59;color:#d9e4ff}
+:root[data-theme="dark"] .lead-table th,:root[data-theme="dark"] .lead-table td,:root[data-theme="dark"] .extra-table th,:root[data-theme="dark"] .extra-table td{border-color:#303b50}
+#theme-toggle{min-width:42px}
+@media(max-width:680px){
+ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+ .tabs{position:fixed;z-index:20;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));margin:0;padding:8px;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;border:1px solid #dfe5f1;border-radius:22px;background:#ffffffed;backdrop-filter:blur(22px);box-shadow:0 12px 35px #1d2a481f;scrollbar-width:none}
+ .tabs::-webkit-scrollbar{display:none}
+ .tab{flex:0 0 auto;padding:10px 13px;border-radius:15px;font-size:.75rem;white-space:nowrap}
+ :root[data-theme="dark"] .tabs{background:#172238ed;border-color:#35425a;box-shadow:0 12px 35px #0007}
+ .wrap{padding-top:22px}
+ header{padding:0 12px}
+ .header-actions{gap:5px}
+ .header-actions .btn{padding:8px 9px;font-size:.72rem}
+ .brand{font-size:.88rem;gap:8px}
+ .brandmark{width:34px;height:34px}
+}
+@media(prefers-reduced-motion:no-preference){.tabs,.tab,.panel,.metric{transition:background .2s ease,border-color .2s ease,transform .2s ease}}
 </style>
 </head>
 <body>
-<header><div class="brand"><div class="brandmark">R</div><div>Renzera Workstation<small>Private workspace</small></div></div><div class="header-actions"><a class="btn soft" href="./">← Portfolio</a><button class="btn soft hidden" id="backup-data">Backup</button><button class="btn soft hidden" id="restore-data">Restore</button><input class="hidden" id="restore-file" type="file" accept="application/json,.json"><button class="btn danger hidden" id="logout">Sign out</button></div></header>
+<header><div class="brand"><div class="brandmark">R</div><div>Renzera Workstation<small>Private workspace</small></div></div><div class="header-actions"><button class="btn soft" id="theme-toggle" type="button" aria-label="Switch color theme">☾</button><a class="btn soft" href="./">← Portfolio</a><button class="btn soft hidden" id="backup-data">Backup</button><button class="btn soft hidden" id="restore-data">Restore</button><input class="hidden" id="restore-file" type="file" accept="application/json,.json"><button class="btn danger hidden" id="logout">Sign out</button></div></header>
 <main class="wrap">
 <section class="panel login" id="login-view"><div class="eyebrow">Owner access only</div><h1>Welcome back.</h1><p>Sign in to open your private work dashboard.</p><form id="login-form"><input class="field" id="password" type="password" autocomplete="current-password" placeholder="Owner password" required><button class="btn primary" style="width:100%;margin-top:10px">Unlock workstation</button></form><div class="error" id="login-error"></div><p class="hint">Your session is protected by the portfolio backend. AI Assistant access is limited to signed-in owners.</p></section>
 <section id="app-view" class="hidden">
