@@ -1245,6 +1245,7 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
       applications: Array.isArray(data.applications) ? data.applications : [],
       clients: Array.isArray(data.clients) ? data.clients : [],
       transactions: Array.isArray(data.transactions) ? data.transactions : [],
+      dailyChecklist: Array.isArray(data.dailyChecklist) ? data.dailyChecklist : [],
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {}
     });
   } catch (error) {
@@ -1267,6 +1268,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       applications: data.applications,
       clients: data.clients,
       transactions: data.transactions,
+      dailyChecklist: Array.isArray(data.dailyChecklist) ? data.dailyChecklist : [],
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
@@ -1298,7 +1300,7 @@ app.get("/api/workstation/backup", apiLimiter, auth, async (_req, res) => {
   try {
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
-    let backup = { tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [], jobLeadAutomation: {} };
+    let backup = { tasks: [], leads: [], notes: [], applications: [], clients: [], transactions: [], dailyChecklist: [], jobLeadAutomation: {} };
     if (file) {
       const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
       try { backup = JSON.parse(response.data || "{}"); } catch { throw new Error("Saved Workstation data is not valid JSON; backup was stopped."); }
@@ -1322,7 +1324,7 @@ app.post("/api/workstation/restore", apiLimiter, auth, async (req, res) => {
     if (!incoming || typeof incoming !== "object" || Array.isArray(incoming)) {
       return res.status(400).json({ error: "Choose a valid Workstation backup file." });
     }
-    const keys = ["tasks", "leads", "notes", "applications", "clients", "transactions"];
+    const keys = ["tasks", "leads", "notes", "applications", "clients", "transactions", "dailyChecklist"];
     for (const key of keys) {
       if (!Array.isArray(incoming[key]) || incoming[key].length > 500) {
         return res.status(400).json({ error: "Backup is invalid: each Workstation list must contain no more than 500 items." });
@@ -1335,6 +1337,7 @@ app.post("/api/workstation/restore", apiLimiter, auth, async (req, res) => {
       applications: incoming.applications,
       clients: incoming.clients,
       transactions: incoming.transactions,
+      dailyChecklist: incoming.dailyChecklist,
       jobLeadAutomation: incoming.jobLeadAutomation && typeof incoming.jobLeadAutomation === "object" && !Array.isArray(incoming.jobLeadAutomation) ? incoming.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     };
