@@ -20,7 +20,7 @@ $("qc-add").onclick=()=>{const title=$("qc-title").value.trim();if(!title)return
 $("check-add").onclick=()=>{const title=$("check-title").value.trim();if(title){daily.push({id:id(),title,done:false});save();renderToday();}};
 r.querySelectorAll("[data-check]").forEach(x=>x.onchange=()=>{const t=daily.find(v=>v.id===x.dataset.check);if(t){t.done=x.checked;save();}});
 $("check-reset").onclick=()=>{daily.forEach(x=>x.done=false);save();renderToday();};
-$("rem-add").onclick=()=>{const title=$("rem-title").value.trim(),date=$("rem-date").value;if(title&&date){rem.push({id:id(),title,date});save();renderToday();}};
+$("rem-add").onclick=()=>{const title=$("rem-title").value.trim(),date=$("rem-date").value;if(title&&date){rem.push({id:id(),title,date});if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();save();renderToday();}};
 r.querySelectorAll("[data-remdel]").forEach(x=>x.onclick=()=>{S().reminders=rem.filter(v=>v.id!==x.dataset.remdel);save();renderToday();});
 $("rec-add").onclick=()=>{const title=$("rec-title").value.trim();if(title){rec.push({id:id(),title,frequency:$("rec-freq").value});save();renderToday();}};
 r.querySelectorAll("[data-recgen]").forEach(x=>x.onclick=()=>{const t=rec.find(v=>v.id===x.dataset.recgen);d().tasks.unshift({id:id(),title:t.title,description:"Generated from recurring task",status:"To Do",due:today(),priority:"Normal",tags:[],subtasks:[]});save();alert("Task generated.");});
@@ -101,6 +101,7 @@ $("img-resize").onclick=()=>{const f=$("img-file").files[0];if(!f)return;$("img-
 $("qr-generate").onclick=()=>{const v=$("qr-text").value.trim();if(!v)return;$("qr-output").innerHTML='<img alt="Generated QR code" style="max-width:220px;margin-top:12px" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(v)+'">';};
 $("voice-start").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){$("voice-status").textContent="Speech recognition is not supported in this browser. Try a supported Chromium browser.";return;}const rec=new SR();rec.lang="en-US";rec.continuous=true;rec.interimResults=true;rec.onresult=e=>{let text="";for(let i=e.resultIndex;i<e.results.length;i++)text+=e.results[i][0].transcript;$("voice-text").value+=text+" ";};rec.onerror=e=>$("voice-status").textContent="Microphone error: "+e.error;rec.onend=()=>$("voice-status").textContent="Voice session ended.";rec.start();$("voice-status").textContent="Listening…";};
 }
+setInterval(()=>{if(!document.querySelector("#app-view")||document.querySelector("#app-view").classList.contains("hidden")||!("Notification" in window)||Notification.permission!=="granted")return;arr("reminders").filter(x=>x.date<=today()).forEach(x=>{const key="rw-reminder-"+x.id;if(!sessionStorage.getItem(key)){new Notification("Workstation reminder",{body:x.title+" · "+x.date});sessionStorage.setItem(key,"1");}});},60000);
 function renderAll(){if(!rw()||!document.querySelector("#app-view")||document.querySelector("#app-view").classList.contains("hidden"))return;renderToday();renderPlanner();renderSchedule();renderClientSuite();renderFinance();renderCRM();renderWriting();renderTools();}
 window.renderWorkstationSuite=renderAll;
 const wait=setInterval(()=>{if(rw()?.getData()){clearInterval(wait);renderAll();}},150);
