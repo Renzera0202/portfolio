@@ -47,7 +47,8 @@ async function searchSource(source){
 }
 export function getJobSourceDirectory(){return {boards:SOURCES.map(({name,url})=>({name,url})),government:GOVERNMENT_JOB_SOURCES};}
 export async function discoverJobLeads(limit=50){
- const results=[],all=[],sources=[],errors=[];\n for(let i=0;i<SOURCES.length;i+=4){results.push(...await Promise.allSettled(SOURCES.slice(i,i+4).map(searchSource)));}
+ const results=[],all=[],sources=[],errors=[];
+ for(let i=0;i<SOURCES.length;i+=4){results.push(...await Promise.allSettled(SOURCES.slice(i,i+4).map(searchSource)));}
  for(let i=0;i<results.length;i++){
   const r=results[i];
   if(r.status==="fulfilled"){sources.push({name:r.value.source,ok:true,found:r.value.found});all.push(...r.value.leads);}
