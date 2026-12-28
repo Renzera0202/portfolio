@@ -98,7 +98,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       lead.convertedClientId = clientId; lead.convertedAt = now; lead.status = "Client";
       const welcome = {
         to: email, subject: "Welcome aboard — next steps for " + clientName,
-        body: "Hi " + clean(lead.contactName || lead.name || "there", 100) + ",\n\nWelcome aboard! I'm looking forward to working with you.\n\nYour client portal: https://renzeracorpuz.site/client-portal.html\nEmail: " + email + "\nTemporary password: " + temporaryPassword + "\n\nFor security, please sign in and change your temporary password right away. We can finalize the service agreement and initial invoice together before work begins.\n\nBest,\nRobert Corpuz\nrobert.corpuzpup@gmail.com\nViber: +639922880302",
+        body: "Hi " + clean(lead.contactName || lead.name || "there", 100) + ",\n\nWelcome aboard! I'm looking forward to working with you.\n\nYour client portal: https://renzeracorpuz.site/client-portal.html\nEmail: " + email + "\nTemporary password: [shared separately through a secure channel]\n\nFor security, please set a new password at first sign-in. We can finalize the service agreement and initial invoice together before work begins.\n\nBest,\nRobert Corpuz\nrobert.corpuzpup@gmail.com\nViber: +639922880302",
         status: "Draft", createdAt: now
       };
       arr(data.suite, "emailDrafts").unshift({ id: id(), ...welcome, clientId, leadId });
@@ -184,6 +184,24 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       console.error("Contract signature save failed:", error.message);
       res.status(502).json({ error: "Could not save the signature. Please try again." });
     }
+  });
+
+
+  app.post("/api/public/client-invite/:token", apiLimiter, async (req, res) => {
+    try {
+      const token = clean(req.params.token, 180), password = String(req.body?.password || "");
+      if (!/^[A-Za-z0-9_-]{32,100}$/.test(token) || password.length < 12 || password.length > 128) return res.status(400).json({ error: "Use a valid invitation link and a password between 12 and 128 characters." });
+      const ctx = await load(), clients = arr(ctx.data, "clients"), hash = sha(token);
+      const client = clients.find(x => x.portal?.inviteTokenHash && timingSafeHex(x.portal.inviteTokenHash, hash));
+      if (!client || !client.portal.inviteExpiresAt || Date.parse(client.portal.inviteExpiresAt) < Date.now() || client.status === "Inactive") return res.status(404).json({ error: "This invitation is invalid, expired or already used." });
+      client.portal.passwordHash = await hashClientPassword(password);
+      client.portal.mustChangePassword = false;
+      client.portal.passwordChangedAt = new Date().toISOString();
+      delete client.portal.inviteTokenHash;
+      delete client.portal.inviteExpiresAt;
+      await persist(ctx);
+      res.json({ ok: true, message: "Password created. You can now sign in to the Client Center." });
+    } catch (error) { res.status(502).json({ error: "Could not activate this client invitation." }); }
   });
 
   // Weekly report aggregates existing time entries, completed tasks and meeting notes.
