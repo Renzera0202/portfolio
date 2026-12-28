@@ -1406,6 +1406,7 @@ app.post("/api/client/password", clientLoginLimiter, clientAuth, async (req, res
     client.portal.passwordHash = await hashClientPassword(password);
     client.portal.mustChangePassword = false;
     client.portal.passwordChangedAt = new Date().toISOString();
+    await ensureDailyDriveBackup(drive, file);
     await saveDriveJson(drive, file, data);
     const token = jwt.sign({ role: "client", clientId: client.id, mustChangePassword: false }, requireEnv("JWT_SECRET"), { expiresIn: "8h", issuer: "robert-portfolio", audience: "renzera-client" });
     res.json({ ok: true, token, expiresIn: 28800 });
