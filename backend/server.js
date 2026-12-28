@@ -2,7 +2,7 @@
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import { google } from "googleapis";
 import "dotenv/config";
@@ -1387,8 +1387,10 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     const lastRun = Date.parse(previous.lastRunAt || "");
     const force = req.body?.force === true;
     if (!force && Number.isFinite(lastRun) && Date.now() - lastRun < 20 * 60 * 60 * 1000) {
-      return res.json({ ok: true, skipped: true, reason: "Daily search already completed recently.", lastRunAt: previous.lastRunAt, added: 0, duplicates: 0, leads: [] });
+      console.info("[job-leads] Automatic search skipped; a search completed within the last 20 hours.", { lastRunAt: previous.lastRunAt });
+      return res.json({ ok: true, skipped: true, reason: "Daily search already completed recently. Press Discover Jobs to run a fresh search now.", lastRunAt: previous.lastRunAt, added: 0, duplicates: 0, leads: [] });
     }
+    console.info("[job-leads] Starting Philippine job-board discovery.", { force, previousRunAt: previous.lastRunAt || null });
     const discovery = await discoverJobLeads(100);
     const discovered = discovery.leads;
     const existing = new Set(data.leads.map(l => {
@@ -1418,9 +1420,16 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     const media = { mimeType: "application/json", body: payload };
     if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
     else await drive.files.create({ requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" }, media, fields: "id,name" });
+    console.info("[job-leads] Discovery completed.", {
+      found: discovered.length,
+      added: added.length,
+      duplicates,
+      checkedSources: discovery.checkedSources,
+      sources: discovery.sources
+    });
     res.json({ ok: true, skipped: false, searched: discovered.length, added: added.length, duplicates, checkedSources: discovery.checkedSources, sources: discovery.sources, sourceErrors: discovery.errors, governmentSources: getJobSourceDirectory().government, lastRunAt, leads: added });
   } catch (error) {
-    console.error("AI job lead discovery failed:", error.message);
+    console.error("[job-leads] Discovery failed:", error.message);
     res.status(502).json({ error: error.message || "Could not search and import job leads." });
   } finally { jobDiscoveryInFlight = false; }
 });
