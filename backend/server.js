@@ -1568,7 +1568,7 @@ app.post("/api/client-center/download", clientDownloadLimiter, (req, res) => {
     return res.status(400).json({ error: "Invalid file request." });
   }
 
-  const configuredPassword = requireEnv("OWNER_PASSWORD");
+  const configuredPassword = requireEnv("CLIENT_CENTER_PASSWORD");
   const submitted = Buffer.from(password, "utf8");
   const expected = Buffer.from(configuredPassword, "utf8");
   const valid = submitted.length === expected.length &&
