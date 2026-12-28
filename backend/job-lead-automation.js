@@ -45,6 +45,7 @@ async function searchSource(source){
   return {source:source.name,ok:true,found:leads.length,leads};
  }finally{clearTimeout(timer);}
 }
+export function isTrustedJobPostingUrl(value){return SOURCES.some(source=>directPosting(source,value));}
 export function getJobSourceDirectory(){return {boards:SOURCES.map(({name,url})=>({name,url})),government:GOVERNMENT_JOB_SOURCES};}
 export async function discoverJobLeads(limit=50){
  const results=[],all=[],sources=[],errors=[];
