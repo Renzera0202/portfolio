@@ -4,6 +4,7 @@ const currencies = new Set(["USD", "AUD", "GBP", "EUR", "PHP"]);
 const clean = (v, max = 500) => String(v ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, max);
 const validEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 const credentialPattern = /(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)/i;
+const containsCredential = value => !/1password/i.test(String(value || "")) && credentialPattern.test(String(value || ""));
 const sha = value => crypto.createHash("sha256").update(value).digest("hex");
 const timingSafeHex = (a, b) => {
   try {
@@ -130,7 +131,8 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       const tokenHash = sha(token);
       const record = arr(data.suite || (data.suite = {}), "portalTokens").find(x => timingSafeHex(x.tokenHash, tokenHash));
       if (!record || record.revoked || Date.parse(record.expiresAt || "") < Date.now()) return res.status(404).json({ error: "Signing link is invalid or expired." });
-      const contract = arr(data.suite, "contracts").find(x => x.id === record.contractId);
+      const docs = record.documentType === "proposal" ? arr(data.suite, "proposals") : arr(data.suite, "contracts");
+      const contract = docs.find(x => x.id === record.contractId);
       if (!contract) return res.status(404).json({ error: "Contract not found." });
       if (contract.locked) return res.status(409).json({ error: "This contract has already been signed." });
       res.set("Cache-Control", "no-store");
@@ -143,11 +145,14 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
   app.post("/api/workstation/contracts/:id/signing-link", apiLimiter, auth, async (req, res) => {
     try {
       const ctx = await load(), { data } = ctx;
-      const contract = arr(data.suite || (data.suite = {}), "contracts").find(x => x.id === clean(req.params.id, 100));
-      if (!contract) return res.status(404).json({ error: "Contract not found." });
+      const suite = data.suite || (data.suite = {});
+      let documentType = "contract";
+      let contract = arr(suite, "contracts").find(x => x.id === clean(req.params.id, 100));
+      if (!contract) { documentType = "proposal"; contract = arr(suite, "proposals").find(x => x.id === clean(req.params.id, 100)); }
+      if (!contract) return res.status(404).json({ error: "Proposal or contract not found." });
       if (contract.locked) return res.status(409).json({ error: "Signed contracts are locked." });
       const raw = crypto.randomBytes(32).toString("base64url"), now = new Date().toISOString();
-      const tokenRecord = { id: id(), contractId: contract.id, tokenHash: sha(raw), createdAt: now, expiresAt: new Date(Date.now() + 14 * 86400000).toISOString(), revoked: false };
+      const tokenRecord = { id: id(), contractId: contract.id, documentType, tokenHash: sha(raw), createdAt: now, expiresAt: new Date(Date.now() + 14 * 86400000).toISOString(), revoked: false };
       arr(data.suite, "portalTokens").unshift(tokenRecord);
       contract.signingLinkCreatedAt = now;
       await persist(ctx);
@@ -249,7 +254,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       if (!entries || entries.length > 100) return res.status(400).json({ error: "Provide up to 100 access metadata entries." });
       for (const entry of entries) {
         const fields = [entry.toolName, entry.loginUrl, entry.assignedEmail, entry.username, entry.role, entry.twoFAOwner, entry.vaultLink, entry.note];
-        if (fields.some(v => credentialPattern.test(String(v || "")))) return res.status(400).json({ error: "Passwords, API keys, tokens and recovery codes are prohibited. Store credentials only in a password manager." });
+        if (fields.some(containsCredential)) return res.status(400).json({ error: "Passwords, API keys, tokens and recovery codes are prohibited. Store credentials only in a password manager." });
         if (!clean(entry.toolName,100) || !["Admin","Editor","Viewer","Billing","Other"].includes(entry.role)) return res.status(400).json({ error: "Each access record needs a tool name and valid role." });
         for (const field of ["loginUrl","vaultLink"]) if (entry[field]) { try { const u = new URL(entry[field]); if (u.protocol !== "https:") throw new Error(); } catch { return res.status(400).json({ error: "Login and vault links must be valid HTTPS URLs." }); } }
       }
