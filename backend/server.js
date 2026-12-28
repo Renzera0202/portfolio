@@ -1552,7 +1552,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
     if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions") || !validArray("timeEntries")) {
       return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
-    const credentialLike = value => /(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)/i.test(String(value || ""));
+    const credentialLike = value => !/1password/i.test(String(value || "")) && /(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)/i.test(String(value || ""));
     if (data.clients.some(client => (Array.isArray(client.profile?.accessMatrix) && client.profile.accessMatrix.some(entry => credentialLike(entry.note))) || (Array.isArray(client.profile?.accessDirectory) && client.profile.accessDirectory.some(entry => [entry.toolName, entry.loginUrl, entry.assignedEmail, entry.username, entry.role, entry.twoFAOwner, entry.vaultLink].some(credentialLike))))) {
       return res.status(400).json({ error: "Client access metadata cannot contain passwords, secrets, API keys, tokens or recovery codes. Use a password manager vault link." });
     }
@@ -1585,6 +1585,11 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       const lockedContracts = oldContracts.filter(contract => contract.locked === true);
       const incomingIds = new Set(incomingContracts.map(contract => contract.id));
       data.suite.contracts = [...incomingContracts.filter(contract => !lockedContracts.some(old => old.id === contract.id)), ...lockedContracts.filter(contract => !incomingIds.has(contract.id))];
+      const oldProposals = Array.isArray(oldSuite.proposals) ? oldSuite.proposals : [];
+      const incomingProposals = Array.isArray(data.suite.proposals) ? data.suite.proposals : [];
+      const lockedProposals = oldProposals.filter(proposal => proposal.locked === true);
+      const proposalIds = new Set(incomingProposals.map(proposal => proposal.id));
+      data.suite.proposals = [...incomingProposals.filter(proposal => !lockedProposals.some(old => old.id === proposal.id)), ...lockedProposals.filter(old => !proposalIds.has(old.id))];
       for (const client of data.clients) {
         const stored = existingClients.get(client.id);
         if (stored?.portal) {
