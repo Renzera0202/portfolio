@@ -1515,7 +1515,8 @@ app.post("/api/workstation/automation/scheduled", apiLimiter, async (req, res) =
     if (rules.followupTasks === false) return res.json({ ok: true, created: 0, reason: "Follow-up task automation is disabled." });
     let created = 0;
     for (const lead of data.leads) {
-      if (!lead.follow || lead.follow > today || ["Client", "Lost"].includes(lead.status)) continue;
+      if (data.tasks.length >= 500) break;
+      if (!lead.follow || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(lead.follow)) || lead.follow > today || ["Client", "Lost"].includes(lead.status)) continue;
       const marker = "lead-followup:" + String(lead.id || lead.name) + ":" + lead.follow;
       if (data.tasks.some(task => task.automationKey === marker)) continue;
       data.tasks.unshift({
