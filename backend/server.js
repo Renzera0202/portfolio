@@ -1553,7 +1553,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
     const credentialLike = value => !/1password/i.test(String(value || "")) && /(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)/i.test(String(value || ""));
-    if (data.clients.some(client => (Array.isArray(client.profile?.accessMatrix) && client.profile.accessMatrix.some(entry => credentialLike(entry.note))) || (Array.isArray(client.profile?.accessDirectory) && client.profile.accessDirectory.some(entry => [entry.toolName, entry.loginUrl, entry.assignedEmail, entry.username, entry.role, entry.twoFAOwner, entry.vaultLink].some(credentialLike))))) {
+    if (data.clients.some(client => (Array.isArray(client.profile?.accessMatrix) && client.profile.accessMatrix.some(entry => credentialLike(entry.note))) || credentialLike(client.profile?.notes) || (Array.isArray(client.profile?.accessDirectory) && client.profile.accessDirectory.some(entry => [entry.toolName, entry.loginUrl, entry.assignedEmail, entry.username, entry.role, entry.twoFAOwner, entry.vaultLink].some(credentialLike))))) {
       return res.status(400).json({ error: "Client access metadata cannot contain passwords, secrets, API keys, tokens or recovery codes. Use a password manager vault link." });
     }
     let payload = JSON.stringify({
