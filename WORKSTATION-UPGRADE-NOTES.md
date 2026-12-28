@@ -39,3 +39,7 @@ This work is isolated on `workstation/all-phases-upgrade`, created from the insp
 - Added an opt-in daily-on-open automation run (runs once per local calendar day when the owner opens the Workstation); it is not a server-side scheduled job and does not run while the browser is closed.
 - Increased the Workstation JSON payload ceiling from 120 KB to 500 KB and the Express JSON parser ceiling to 600 KB. Existing Drive JSON storage remains in place; this is a compatibility-preserving capacity increase, not a multi-file storage migration.
 - Added an in-memory replacement method used only by the validated restore flow. Restore still depends on successful Google Drive save confirmation.
+
+- Added a GitHub Actions workflow scheduled for 00:00 Asia/Manila and a Render endpoint protected by a timing-safe shared secret. To activate it after merging, set the exact same strong random value as `WORKSTATION_SCHEDULER_SECRET` in Render Environment and GitHub repository Actions secrets. Do not commit the secret. The workflow can also be run manually from the Actions tab.
+- The scheduler only creates missing follow-up tasks; its idempotency marker matches the browser automation so duplicate tasks are avoided.
+- Remaining release gates: configure secrets, test restore and Drive sync against a non-production copy, verify all existing tabs and Client Center, then review and merge the pull request. The scheduled workflow does not run from a feature branch's cron schedule until the workflow is present on the default branch.
