@@ -2,7 +2,7 @@
 import express from "express";
 import helmet from "helmet";
 import cors from "cors";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import jwt from "jsonwebtoken";
 import { google } from "googleapis";
 import "dotenv/config";
@@ -1391,6 +1391,13 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     }
     const discovery = await discoverJobLeads(100);
     const discovered = discovery.leads;
+    console.info("Workstation job discovery completed:", JSON.stringify({
+      checkedSources: discovery.checkedSources,
+      totalSources: discovery.sources.length,
+      searched: discovered.length,
+      sources: discovery.sources,
+      errors: discovery.errors
+    }));
     const existing = new Set(data.leads.map(l => {
       const url = String(l.sourceUrl || l.url || "").trim().toLowerCase();
       return url ? "url:" + url : "name:" + String(l.name || "").trim().toLowerCase() + "|" + String(l.company || "").trim().toLowerCase();
