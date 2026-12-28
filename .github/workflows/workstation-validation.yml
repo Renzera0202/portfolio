@@ -28,7 +28,7 @@ jobs:
       - name: Validate Workstation JavaScript syntax
         run: |
           set -e
-          for file in workstation*.js backend/*.js; do
+          for file in workstation*.js client-portal.js service-worker.js backend/*.js; do
             echo "Checking $file"
             node --check "$file"
           done
