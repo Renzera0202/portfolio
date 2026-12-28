@@ -1312,7 +1312,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
     const credentialLike = value => /(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)\s*[:=]/i.test(String(value || ""));
-    if (data.clients.some(client => (client.profile?.accessMatrix || []).some(entry => credentialLike(entry.note)))) {
+    if (data.clients.some(client => Array.isArray(client.profile?.accessMatrix) && client.profile.accessMatrix.some(entry => credentialLike(entry.note)))) {
       return res.status(400).json({ error: "Access Matrix notes cannot contain passwords, secrets, API keys, tokens or recovery codes." });
     }
     let payload = JSON.stringify({
