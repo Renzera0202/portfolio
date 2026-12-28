@@ -14,13 +14,16 @@ This work is isolated on `workstation/all-phases-upgrade`, created from the insp
 - Adds an Automation Center tab without replacing existing tabs.
 - Adds opt-in follow-up task generation with idempotency keys.
 - Adds browser notifications for due tasks when permission is already granted.
-- Adds manual daily briefing, activity log, JSON export backup and CSV exports.
+- Adds manual daily briefing, activity log, validated JSON backup restore with confirmation, and CSV exports.
+- Adds an optional GitHub Actions daily scheduler at 00:00 Asia/Manila. It remains inactive until the scheduler secret is configured in both GitHub Actions and Render.
+- Increases the Workstation JSON body/storage cap to 500 KB while retaining the existing 500-record per-list guard.
+- Prevents browser automation from running until the authenticated Google Drive dataset has finished loading.
 - All new settings and history are stored under the existing `suite` object.
 
 ## Important limitations / remaining rollout work
-- A real server-side daily scheduler needs a secure scheduler secret configured in Render or GitHub Actions secrets. Do not hardcode credentials. This branch does not claim a background scheduler is active.
-- A restore flow must validate and preview a backup before replacing live data; this additive release intentionally provides export only.
-- The existing backend still enforces a 120,000-character JSON payload limit. A safe storage redesign needs a migration/rollback plan and real account-data backup before changing it.
+- The server-side daily scheduler is implemented but will remain inactive until the same strong random WORKSTATION_SCHEDULER_SECRET is configured in Render Environment and GitHub Actions repository secrets. Do not hardcode credentials.
+- Restore validates required data lists, record counts, structure and payload size, previews record counts, asks for confirmation, then waits for the authenticated Google Drive save to succeed before reporting success.
+- The backend now accepts up to 500 KB for Workstation JSON data. This is still a single JSON document in Google Drive; it is not a substitute for a multi-file database or unlimited storage.
 - AI currently depends on the configured Gemini API key. The new automation tools do not require AI.
 - The commercial multi-user edition requires a separate tenancy/authentication design; do not expose the owner-only JSON store to other users.
 - Production deployment and browser testing require the owner's Render/GitHub environment and authenticated account.
