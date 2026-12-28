@@ -56,7 +56,7 @@ const r=roots.clientsuite,clients=d().clients||[],profiles=clients.map(c=>({clie
 const selected=clients.find(c=>c.id===$("client-select")?.value)||clients[0];
 const profile=selected?.profile||{};
 const activeEntries=(d().timeEntries||[]).filter(x=>x.endedAt);
-const expiry=clients.filter(c=>c.profile?.contractExpiry&&c.profile.contractExpiry>=today()&&c.profile.contractExpiry<=new Date(Date.now()+30*86400000).toISOString().slice(0,10));
+const expiry=clients.filter(c=>c.profile?.contractExpiry&&c.profile.contractExpiry<=new Date(Date.now()+30*86400000).toISOString().slice(0,10));
 r.innerHTML='<div class="suite-grid">'+
 card("Client profiles","Contact, service scope, rate, timezone, contract and working notes.",'<div class="suite-row"><select class="field" id="client-select">'+clients.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select></div>'+
 '<div class="suite-row">'+input("client-contact","Contact person")+'<input class="field" id="client-start" type="date" aria-label="Start date"></div>'+
@@ -87,7 +87,7 @@ const money=(n,c="PHP")=>(c==="USD"?"$":"₱")+Number(n||0).toLocaleString("en-P
 const paid=invoices.filter(x=>x.status==="Paid").reduce((n,x)=>n+Number(x.amount||0),0),pending=invoices.filter(x=>x.status!=="Paid").reduce((n,x)=>n+Number(x.amount||0),0),spent=expenses.reduce((n,x)=>n+Number(x.amount||0),0);
 const clientOptions=clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");
 r.innerHTML='<div class="suite-grid">'+
-card("Invoices & payments","Create invoices manually or generate one from unbilled time entries. Print or save as PDF.",'<div class="suite-stat-grid"><div class="suite-stat"><b>'+money(paid)+'</b><span>Paid invoices · PHP</span></div><div class="suite-stat"><b>'+money(pending)+'</b><span>Outstanding · PHP</span></div><div class="suite-stat"><b>'+money(spent)+'</b><span>Expenses · PHP</span></div></div>'+
+card("Invoices & payments","Create invoices manually or generate one from unbilled time entries. Print or save as PDF.",'<div class="suite-stat-grid"><div class="suite-stat"><b>'+money(invoices.filter(x=>x.status==="Paid"&&(x.currency||"PHP")==="PHP").reduce((n,x)=>n+Number(x.amount||0),0))+'</b><span>Paid · PHP</span></div><div class="suite-stat"><b>'+money(invoices.filter(x=>x.status!=="Paid"&&(x.currency||"PHP")==="PHP").reduce((n,x)=>n+Number(x.amount||0),0))+'</b><span>Pending · PHP</span></div><div class="suite-stat"><b>'+money(invoices.filter(x=>x.status==="Paid"&&x.currency==="USD").reduce((n,x)=>n+Number(x.amount||0),0),"USD")+'</b><span>Paid · USD</span></div><div class="suite-stat"><b>'+money(expenses.filter(x=>(x.currency||"PHP")==="PHP").reduce((n,x)=>n+Number(x.amount||0),0))+'</b><span>Expenses · PHP</span></div></div>'+
 '<div class="suite-row"><select class="field" id="inv-client-id"><option value="">Select client</option>'+clientOptions+'</select><select class="field" id="inv-currency"><option>PHP</option><option>USD</option></select></div>'+
 '<div class="suite-row">'+input("inv-client","Bill to / client name")+'<input class="field" id="inv-amount" type="number" min="0.01" step="0.01" placeholder="Amount"><input class="field" id="inv-due" type="date"><button class="btn primary" id="inv-add">Create invoice</button></div>'+
 '<div class="suite-row"><select class="field" id="time-invoice-client"><option value="">Generate from time entries · select client</option>'+clientOptions+'</select><button class="btn soft" id="time-invoice-generate">Generate from unbilled hours</button></div>'+
