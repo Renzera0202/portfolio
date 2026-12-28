@@ -14,7 +14,7 @@ const app = express();
 app.set("trust proxy", 1); // Render runs this service behind one trusted proxy.
 app.disable("x-powered-by");
 app.use(helmet());
-app.use(express.json({ limit: "150kb" }));
+app.use(express.json({ limit: "600kb" }));
 
 const allowedOrigin = process.env.FRONTEND_ORIGIN;
 
@@ -1420,7 +1420,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     const lastRunAt = new Date().toISOString();
     data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates };
     const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, applications: Array.isArray(data.applications) ? data.applications : [], clients: Array.isArray(data.clients) ? data.clients : [], transactions: Array.isArray(data.transactions) ? data.transactions : [], timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [], suite: data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {}, jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
-    if (payload.length > 120000) return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (payload.length > 500000) return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
     const media = { mimeType: "application/json", body: payload };
     if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
     else await drive.files.create({ requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" }, media, fields: "id,name" });
