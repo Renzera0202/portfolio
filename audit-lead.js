@@ -3,6 +3,7 @@
 const API_BASE="https://portfolio-8d8g.onrender.com";
 // Add your Cal.com event URL here when available. Blank uses a truthful email fallback.
 const CAL_BOOKING_URL="";
+const CONTACT_EMAIL="robert.corpuzpup@gmail.com";
 const form=document.getElementById("auditLeadForm");
 if(!form)return;
 const message=document.getElementById("auditMessage"),submit=document.getElementById("auditSubmit"),tz=document.getElementById("auditTimezone");
@@ -22,7 +23,7 @@ form.addEventListener("submit",async e=>{
  finally{submit.disabled=false;submit.textContent="Request My Free Audit →";}
 });
 const modal=document.getElementById("auditBookingModal"),open=document.getElementById("auditBookCall"),close=document.getElementById("auditBookingClose"),frame=document.getElementById("auditBookingFrame"),fallback=document.getElementById("auditBookingFallback");
-if(CAL_BOOKING_URL&&frame&&fallback){try{const u=new URL(CAL_BOOKING_URL);if(u.protocol==="https:"&&u.hostname==="cal.com"){frame.src=u.toString();frame.hidden=false;fallback.hidden=true;}}catch(_){}}
+if(frame)frame.hidden=true;if(fallback){fallback.hidden=false;const link=fallback.querySelector("a");if(link){link.href="mailto:"+CONTACT_EMAIL+"?subject=Discovery%20Call%20Request&body=Hello%20Robert%2C%0A%0APreferred%20date%3A%20%0APreferred%20time%3A%20%0ATimezone%3A%20%0A%0AThank%20you.";link.textContent="Email Robert to arrange a call →";}}
 function show(){modal?.classList.add("is-open");modal?.setAttribute("aria-hidden","false");document.body.style.overflow="hidden";close?.focus();}
 function hide(){modal?.classList.remove("is-open");modal?.setAttribute("aria-hidden","true");document.body.style.overflow="";open?.focus();}
 open?.addEventListener("click",show);close?.addEventListener("click",hide);modal?.addEventListener("click",e=>{if(e.target===modal)hide();});
