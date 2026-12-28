@@ -49,3 +49,17 @@ This work is isolated on `workstation/all-phases-upgrade`, created from the insp
 - Added a GitHub Actions workflow scheduled for 00:00 Asia/Manila and a Render endpoint protected by a timing-safe shared secret. To activate it after merging, set the exact same strong random value as `WORKSTATION_SCHEDULER_SECRET` in Render Environment and GitHub repository Actions secrets. Do not commit the secret. The workflow can also be run manually from the Actions tab.
 - The scheduler only creates missing follow-up tasks; its idempotency marker matches the browser automation so duplicate tasks are avoided.
 - Remaining release gates: configure secrets, test restore and Drive sync against a non-production copy, verify all existing tabs and Client Center, then review and merge the pull request. The scheduled workflow does not run from a feature branch's cron schedule until the workflow is present on the default branch.
+
+
+## Phase 2 — Client Operations & Portal (2026-12-28)
+- Added a separate client portal at `client-portal.html`. Client sign-in uses an 8-hour client JWT with a distinct audience; the existing owner JWT is restricted to the owner role and audience.
+- Client accounts are provisioned from an existing Work or Website lead only when a valid email is present. The server generates a temporary password, stores only a salted scrypt hash in the existing Google Drive JSON record, and forces a password change on first sign-in. Plaintext is returned once to the owner to prepare the welcome email and is not written to Drive or browser storage.
+- Client task requests are rate-limited, validated, blocked from including common credential labels, saved as ordinary Workstation tasks, and create an unread owner notification. The task request portal warns clients not to submit sensitive credentials.
+- Conversion creates five onboarding tasks. The welcome email remains an editable, copyable browser draft and is not sent automatically.
+- Added retainer usage views to Dashboard, Client Center, and Client Ops. Usage is calculated from current-month completed Time Tracker entries for the client's project; color thresholds are green below 80%, amber from 80% to below 100%, and red at or above 100%.
+- Added a five-point manual Website Audit (HTTPS, mobile layout, metadata, contact CTA, and loading/image review). AI pitch generation uses only the recorded lead facts and audit notes; it does not claim to crawl the site.
+- Added a Tools & Access Matrix with Requested / Active / Revoked statuses and notes. Credential-like terms are rejected; do not put passwords, tokens, API keys, or recovery codes in notes.
+- Added a branded USD invoice flow that saves an invoice under `suite.invoices`, creates a pending Finance transaction, and opens a print-ready page for the browser's Save as PDF action.
+- Added daily Google Drive JSON snapshots named `portfolio-workstation-backup-YYYY-MM-DD.json`, created before data writes and scheduled automation. The service retains up to seven recent backup files; the original live data file is not overwritten by a backup. Backups are snapshots, not a full restore UI.
+- Reused the existing PWA manifest. Updated the service-worker cache version and shell to include the client portal and Phase 2 module. The fetch handler continues to bypass every `/api/` request so private API responses are never cached.
+- No Render secrets or environment values were added to source control. Client portal availability requires the existing Google Drive OAuth and JWT environment configuration already used by the backend.

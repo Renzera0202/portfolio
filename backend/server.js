@@ -56,8 +56,9 @@ function auth(req, res, next) {
     req.owner = jwt.verify(
       token,
       requireEnv("JWT_SECRET"),
-      { issuer: "robert-portfolio" }
+      { issuer: "robert-portfolio", audience: "social-studio" }
     );
+    if (req.owner.role !== "owner") throw new Error("Owner access required.");
     next();
   } catch {
     res.status(401).json({
@@ -1201,6 +1202,80 @@ async function workstationDriveFile(authClient) {
   return { drive, file: found.data.files?.[0] || null };
 }
 
+const clientLoginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: "draft-7", legacyHeaders: false });
+const clientTaskLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardHeaders: "draft-7", legacyHeaders: false });
+const manilaDate = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+function clientAuth(req, res, next) {
+  const value = req.headers.authorization || "";
+  const token = value.startsWith("Bearer ") ? value.slice(7) : "";
+  try {
+    req.clientSession = jwt.verify(token, requireEnv("JWT_SECRET"), { issuer: "robert-portfolio", audience: "renzera-client" });
+    if (req.clientSession.role !== "client" || !req.clientSession.clientId) throw new Error("Client access required.");
+    next();
+  } catch {
+    res.status(401).json({ error: "Please sign in to your client portal again." });
+  }
+}
+function readDriveJson(response) {
+  let data = {};
+  try { data = JSON.parse(response?.data || "{}"); } catch { data = {}; }
+  for (const key of ["tasks", "leads", "notes", "applications", "clients", "transactions", "timeEntries"]) if (!Array.isArray(data[key])) data[key] = [];
+  if (!data.suite || typeof data.suite !== "object" || Array.isArray(data.suite)) data.suite = {};
+  return data;
+}
+async function saveDriveJson(drive, file, data) {
+  const payload = JSON.stringify({ ...data, updatedAt: new Date().toISOString() });
+  if (payload.length > 500000) throw new Error("Workstation data is too large (maximum 500 KB).");
+  const media = { mimeType: "application/json", body: payload };
+  if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
+  else await drive.files.create({ requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" }, media, fields: "id,name" });
+}
+async function listDriveBackups(drive) {
+  const result = await drive.files.list({
+    q: "name contains 'portfolio-workstation-backup-' and trashed=false",
+    spaces: "drive", orderBy: "createdTime desc",
+    fields: "files(id,name,createdTime,size)", pageSize: 100
+  });
+  return result.data.files || [];
+}
+async function ensureDailyDriveBackup(drive, file) {
+  if (!file) return { created: false, files: [] };
+  const date = manilaDate(), name = "portfolio-workstation-backup-" + date + ".json";
+  let files = await listDriveBackups(drive), created = false;
+  if (!files.some(x => x.name === name)) {
+    await drive.files.copy({ fileId: file.id, requestBody: { name }, fields: "id,name" });
+    created = true;
+    files = await listDriveBackups(drive);
+  }
+  const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const keep = files.slice().sort((a,b) => Date.parse(b.createdTime || 0) - Date.parse(a.createdTime || 0)).slice(0,7);
+  const keepIds = new Set(keep.map(x => x.id));
+  for (const old of files) {
+    const age = Date.parse(old.createdTime || 0);
+    if (!keepIds.has(old.id) || (Number.isFinite(age) && age < cutoff)) {
+      try { await drive.files.delete({ fileId: old.id }); } catch (error) { console.warn("Could not prune old Workstation backup:", error.message); }
+    }
+  }
+  return { created, files: keep };
+}
+function hashClientPassword(password) {
+  const salt = crypto.randomBytes(16);
+  return new Promise((resolve, reject) => crypto.scrypt(password, salt, 64, (error, key) => {
+    if (error) return reject(error);
+    resolve("scrypt$" + salt.toString("base64url") + "$" + key.toString("base64url"));
+  }));
+}
+async function verifyClientPassword(password, encoded) {
+  const parts = String(encoded || "").split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
+  try {
+    const salt = Buffer.from(parts[1], "base64url"), expected = Buffer.from(parts[2], "base64url");
+    if (salt.length !== 16 || expected.length !== 64) return false;
+    const actual = await new Promise((resolve, reject) => crypto.scrypt(password, salt, 64, (error, key) => error ? reject(error) : resolve(key)));
+    return crypto.timingSafeEqual(actual, expected);
+  } catch { return false; }
+}
+
 app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
   try {
     const authClient = await googleAuth();
@@ -1217,7 +1292,7 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
       leads: Array.isArray(data.leads) ? data.leads : [],
       notes: Array.isArray(data.notes) ? data.notes : [],
       applications: Array.isArray(data.applications) ? data.applications : [],
-      clients: Array.isArray(data.clients) ? data.clients : [],
+      clients: Array.isArray(data.clients) ? data.clients.map(client => ({ ...client, portal: client.portal ? { email: client.portal.email, mustChangePassword: client.portal.mustChangePassword, createdAt: client.portal.createdAt, passwordChangedAt: client.portal.passwordChangedAt } : undefined })) : [],
       transactions: Array.isArray(data.transactions) ? data.transactions : [],
       timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [],
       suite: data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {},
@@ -1236,7 +1311,11 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
     if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions") || !validArray("timeEntries")) {
       return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
-    const payload = JSON.stringify({
+    const credentialLike = value => /(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)/i.test(String(value || ""));
+    if (data.clients.some(client => Array.isArray(client.profile?.accessMatrix) && client.profile.accessMatrix.some(entry => credentialLike(entry.note)))) {
+      return res.status(400).json({ error: "Access Matrix notes cannot contain passwords, secrets, API keys, tokens or recovery codes." });
+    }
+    let payload = JSON.stringify({
       tasks: data.tasks,
       leads: data.leads,
       notes: data.notes,
@@ -1253,6 +1332,27 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
     }
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
+    if (file) {
+      const existingResponse = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
+      const existingData = readDriveJson(existingResponse);
+      const existingHashes = new Map(existingData.clients.map(client => [client.id, client.portal?.passwordHash]).filter(([, hash]) => Boolean(hash)));
+      for (const client of data.clients) {
+        const preservedHash = existingHashes.get(client.id);
+        if (preservedHash) {
+          client.portal = client.portal && typeof client.portal === "object" ? client.portal : {};
+          client.portal.passwordHash = preservedHash;
+        }
+      }
+      try { await ensureDailyDriveBackup(drive, file); } catch (backupError) { console.warn("Daily Workstation backup skipped; continuing the data save:", backupError.message); }
+      payload = JSON.stringify({
+        tasks: data.tasks, leads: data.leads, notes: data.notes, applications: data.applications,
+        clients: data.clients, transactions: data.transactions, timeEntries: data.timeEntries,
+        suite: data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {},
+        jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
+        updatedAt: new Date().toISOString()
+      });
+      if (payload.length > 500000) return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
+    }
     const media = { mimeType: "application/json", body: payload };
     if (file) {
       await drive.files.update({ fileId: file.id, media, fields: "id,name" });
@@ -1270,6 +1370,125 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
   }
 });
 
+
+// ============================================
+ // CLIENT PORTAL AUTHENTICATION & TASK REQUESTS
+ // Client passwords are scrypt-hashed; plaintext is never saved to Drive.
+ // ============================================
+app.post("/api/client/login", clientLoginLimiter, async (req, res) => {
+  try {
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    if (!email || password.length > 256) return res.status(400).json({ error: "Enter your client email and password." });
+    const authClient = await googleAuth(), { drive, file } = await workstationDriveFile(authClient);
+    if (!file) return res.status(401).json({ error: "Client account not found or access is not active." });
+    const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
+    const data = readDriveJson(response);
+    const client = data.clients.find(x => String(x.portal?.email || "").toLowerCase() === email && x.status !== "Inactive");
+    if (!client?.portal?.passwordHash || !(await verifyClientPassword(password, client.portal.passwordHash))) return res.status(401).json({ error: "Incorrect email or password." });
+    const mustChangePassword = client.portal.mustChangePassword === true;
+    const token = jwt.sign({ role: "client", clientId: client.id, mustChangePassword }, requireEnv("JWT_SECRET"), { expiresIn: "8h", issuer: "robert-portfolio", audience: "renzera-client" });
+    res.json({ token, expiresIn: 28800, mustChangePassword, clientName: client.name });
+  } catch (error) {
+    console.error("Client portal login failed:", error.message);
+    res.status(502).json({ error: "Client portal is temporarily unavailable. Please try again later." });
+  }
+});
+app.post("/api/client/password", clientLoginLimiter, clientAuth, async (req, res) => {
+  try {
+    const password = String(req.body?.password || "");
+    if (password.length < 12 || password.length > 128) return res.status(400).json({ error: "Choose a password between 12 and 128 characters." });
+    const authClient = await googleAuth(), { drive, file } = await workstationDriveFile(authClient);
+    if (!file) return res.status(404).json({ error: "Client account not found." });
+    const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" }), data = readDriveJson(response);
+    const client = data.clients.find(x => x.id === req.clientSession.clientId && x.status !== "Inactive");
+    if (!client?.portal) return res.status(404).json({ error: "Client account not found." });
+    client.portal.passwordHash = await hashClientPassword(password);
+    client.portal.mustChangePassword = false;
+    client.portal.passwordChangedAt = new Date().toISOString();
+    try { await ensureDailyDriveBackup(drive, file); } catch (backupError) { console.warn("Daily Workstation backup skipped; continuing the data save:", backupError.message); }
+    await saveDriveJson(drive, file, data);
+    const token = jwt.sign({ role: "client", clientId: client.id, mustChangePassword: false }, requireEnv("JWT_SECRET"), { expiresIn: "8h", issuer: "robert-portfolio", audience: "renzera-client" });
+    res.json({ ok: true, token, expiresIn: 28800 });
+  } catch (error) {
+    console.error("Client password update failed:", error.message);
+    res.status(502).json({ error: "Could not update your password. Please try again." });
+  }
+});
+app.post("/api/client/tasks", clientTaskLimiter, clientAuth, async (req, res) => {
+  try {
+    if (req.clientSession.mustChangePassword) return res.status(403).json({ error: "Change your temporary password before submitting a task." });
+    const title = String(req.body?.title || "").trim(), description = String(req.body?.description || "").trim(), due = String(req.body?.due || "");
+    if (!title || title.length > 180 || description.length > 3000 || (due && !isValidIsoDate(due))) return res.status(400).json({ error: "Enter a task title (180 characters max), details (3,000 characters max), and a valid optional due date." });
+    if (/(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)/i.test(description)) return res.status(400).json({ error: "Do not submit passwords, API keys, tokens or recovery codes in task requests." });
+    const authClient = await googleAuth(), { drive, file } = await workstationDriveFile(authClient);
+    if (!file) return res.status(404).json({ error: "Workstation data is unavailable." });
+    const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" }), data = readDriveJson(response);
+    const client = data.clients.find(x => x.id === req.clientSession.clientId && x.status !== "Inactive");
+    if (!client) return res.status(404).json({ error: "Client account is no longer active." });
+    if (data.tasks.length >= 500) return res.status(409).json({ error: "The Workstation task limit has been reached. Contact your VA." });
+    const task = { id: crypto.randomUUID(), title, description, due, status: "To Do", priority: "Normal", clientId: client.id, clientName: client.name, clientSubmitted: true, createdAt: new Date().toISOString() };
+    data.tasks.unshift(task);
+    data.suite.notifications = Array.isArray(data.suite.notifications) ? data.suite.notifications : [];
+    data.suite.notifications.unshift({ id: crypto.randomUUID(), type: "client-task", title: "New task request from " + client.name, detail: title, clientId: client.id, taskId: task.id, createdAt: new Date().toISOString(), read: false });
+    data.suite.notifications = data.suite.notifications.slice(0, 100);
+    try { await ensureDailyDriveBackup(drive, file); } catch (backupError) { console.warn("Daily Workstation backup skipped; continuing the data save:", backupError.message); }
+    await saveDriveJson(drive, file, data);
+    res.json({ ok: true, task: { id: task.id, title: task.title, due: task.due } });
+  } catch (error) {
+    console.error("Client task request failed:", error.message);
+    res.status(502).json({ error: "Could not submit the task request. Please try again." });
+  }
+});
+
+// ============================================
+// OWNER-ONLY CLIENT PROVISIONING & DRIVE BACKUPS
+// ============================================
+app.post("/api/workstation/clients/provision", apiLimiter, auth, async (req, res) => {
+  try {
+    const leadId = String(req.body?.leadId || "");
+    const authClient = await googleAuth(), { drive, file } = await workstationDriveFile(authClient);
+    if (!file) return res.status(404).json({ error: "No Workstation data file was found in Google Drive." });
+    const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" }), data = readDriveJson(response);
+    const lead = data.leads.find(x => x.id === leadId);
+    if (!lead) return res.status(404).json({ error: "Lead not found." });
+    const email = String(lead.email || "").trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Add a valid public email to this lead before converting it to a client." });
+    if (data.clients.some(x => String(x.portal?.email || x.email || "").toLowerCase() === email)) return res.status(409).json({ error: "A client with this email already exists." });
+    if (data.clients.length >= 500 || data.tasks.length + 5 > 500) return res.status(409).json({ error: "The client or task record limit has been reached." });
+    const tempPassword = "Rz!" + crypto.randomBytes(15).toString("base64url");
+    const clientId = crypto.randomUUID(), now = new Date().toISOString();
+    const passwordHash = await hashClientPassword(tempPassword);
+    const client = { id: clientId, name: String(lead.company || lead.name || "New client").slice(0,180), email, service: String(lead.position || lead.service || "Virtual Assistant Services").slice(0,180), project: String(lead.company || lead.name || "").slice(0,180), status: "Active", profile: { start: manilaDate(), currency: "USD", scope: String(lead.position || lead.service || "").slice(0,1000), accessMatrix: [] }, portal: { email, passwordHash, mustChangePassword: true, createdAt: now } };
+    const onboarding = ["Confirm service scope and deliverables","Sign service agreement and confidentiality terms","Confirm working schedule and timezone","Set up approved tools and role-based access","Complete kickoff and agree first priority"];
+    data.clients.unshift(client);
+    lead.status = "Client"; lead.convertedClientId = clientId; lead.convertedAt = now;
+    for (const title of onboarding) data.tasks.unshift({ id: crypto.randomUUID(), title, description: "Client onboarding · " + client.name, due: "", status: "To Do", priority: "Normal", clientId, clientName: client.name, tags: ["client-onboarding"], createdAt: now });
+    data.suite.notifications = Array.isArray(data.suite.notifications) ? data.suite.notifications : [];
+    data.suite.notifications.unshift({ id: crypto.randomUUID(), type: "client-created", title: "Client profile created", detail: client.name, clientId, createdAt: now, read: false });
+    await ensureDailyDriveBackup(drive, file);
+    await saveDriveJson(drive, file, data);
+    res.status(201).json({ ok: true, client: { id: client.id, name: client.name, email: client.email, service: client.service, status: client.status, portal: { email, mustChangePassword: true } }, onboardingTasks: onboarding, tempPassword, portalUrl: "https://renzeracorpuz.site/client-portal.html" });
+  } catch (error) {
+    console.error("Client provisioning failed:", error.message);
+    res.status(502).json({ error: "Could not create the client profile. Check Google Drive sync and try again." });
+  }
+});
+app.get("/api/workstation/backups", apiLimiter, auth, async (_req, res) => {
+  try {
+    const authClient = await googleAuth(), { drive } = await workstationDriveFile(authClient);
+    const files = await listDriveBackups(drive);
+    res.json({ backups: files.map(x => ({ name: x.name, createdTime: x.createdTime, size: x.size || null })) });
+  } catch (error) { console.error("Backup list failed:", error.message); res.status(502).json({ error: "Could not list Google Drive backups." }); }
+});
+app.post("/api/workstation/backups", apiLimiter, auth, async (_req, res) => {
+  try {
+    const authClient = await googleAuth(), { drive, file } = await workstationDriveFile(authClient);
+    if (!file) return res.status(404).json({ error: "No Workstation data exists to back up." });
+    const result = await ensureDailyDriveBackup(drive, file);
+    res.json({ ok: true, created: result.created, backups: (await listDriveBackups(drive)).map(x => ({ name: x.name, createdTime: x.createdTime, size: x.size || null })) });
+  } catch (error) { console.error("Backup creation failed:", error.message); res.status(502).json({ error: "Could not create a Google Drive backup." }); }
+});
 
 // Import an AI-generated lead batch. Owner JWT only; merge into the existing Drive CRM.
 app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => {
@@ -1508,6 +1727,7 @@ app.post("/api/workstation/automation/scheduled", apiLimiter, async (req, res) =
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
     if (!file) return res.json({ ok: true, created: 0, reason: "No Workstation data file exists yet." });
+    try { await ensureDailyDriveBackup(drive, file); } catch (backupError) { console.warn("Scheduled Workstation backup skipped; continuing automation:", backupError.message); }
     const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
     const data = JSON.parse(response.data || "{}");
     data.tasks = Array.isArray(data.tasks) ? data.tasks : [];

@@ -61,6 +61,7 @@
   function refreshNotifications(){
     const d=data(),date=today(),items=[];
     (d.tasks||[]).filter(x=>x.status!=="Completed"&&x.due&&x.due<date).forEach(x=>items.push({kind:"tasks",title:x.title,detail:"Overdue task · "+x.due,urgent:true}));
+    (d.suite?.notifications||[]).filter(x=>!x.read).forEach(x=>items.push({kind:"clientops",title:x.title||"Client request",detail:x.detail||"New client notification",urgent:true}));
     [...(d.leads||[]),...(d.applications||[])].filter(x=>x.follow&&!x.followDone&&x.follow<=date).forEach(x=>items.push({kind:"leads",title:x.company||x.name||x.role||"Follow-up",detail:"Follow-up due · "+x.follow,urgent:x.follow<date}));
     $("ws-notify-count").textContent=items.length?String(Math.min(items.length,99)):"";
     $("ws-notify-items").innerHTML=items.slice(0,10).map(x=>'<button class="ws-search-result" data-search-kind="'+x.kind+'">'+escapeHtml(x.title)+'<small class="'+(x.urgent?"ws-overdue":"")+'">'+escapeHtml(x.detail)+'</small></button>').join("")||'<div class="ws-dashboard-empty">You are all caught up.</div>';
