@@ -5,7 +5,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $message = $_POST['message'];
 
     // Email recipient
-    $to = "robertcorpuz0101@gmail.com";
+    $to = "robert.corpuzpup@gmail.com";
     // Email subject
     $subject = "Message from Portfolio Website";
 
