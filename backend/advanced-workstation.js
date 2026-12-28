@@ -226,12 +226,12 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       const meetings = [...arr(data.suite || {}, "meetingNotes"), ...arr(data.suite || {}, "clientLogs"), ...arr(data, "notes")].filter(x => belongs(x) && noteDate(x) >= from && noteDate(x) <= to);
       const decisions = meetings.flatMap(x => {
         const explicit = Array.isArray(x.decisions) ? x.decisions : x.decision ? [x.decision] : [];
-        const lines = String(x.text || x.content || "").split(/\\r?\\n/).map(v=>v.trim()).filter(v=>/^decisions?\\s*[:—-]/i.test(v)).map(v=>v.replace(/^decisions?\\s*[:—-]\\s*/i,""));
+        const lines = String(x.text || x.content || "").split(/\r?\n/).map(v=>v.trim()).filter(v=>/^decisions?\s*[:—-]/i.test(v)).map(v=>v.replace(/^decisions?\s*[:—-]\s*/i,""));
         return [...explicit, ...lines].map(v=>clean(v,500));
       }).filter(Boolean);
       const actions = meetings.flatMap(x => {
         const explicit = Array.isArray(x.nextActions) ? x.nextActions : Array.isArray(x.actionItems) ? x.actionItems : x.nextWeek ? [x.nextWeek] : [];
-        const lines = String(x.text || x.content || "").split(/\\r?\\n/).map(v=>v.trim()).filter(v=>/^(?:next week|next action|action item)s?\\s*[:—-]/i.test(v)).map(v=>v.replace(/^(?:next week|next action|action item)s?\\s*[:—-]\\s*/i,""));
+        const lines = String(x.text || x.content || "").split(/\r?\n/).map(v=>v.trim()).filter(v=>/^(?:next week|next action|action item)s?\s*[:—-]/i.test(v)).map(v=>v.replace(/^(?:next week|next action|action item)s?\s*[:—-]\s*/i,""));
         const typed = /action item|next week|next action/i.test(String(x.type || "")) ? [x.text || x.content || ""] : [];
         return [...explicit, ...lines, ...typed].map(v=>clean(typeof v==="string"?v:v.title,500));
       }).filter(Boolean);
