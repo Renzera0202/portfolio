@@ -59,3 +59,5 @@ export async function discoverJobLeads(limit=50){
  if(!sources.some(s=>s.ok))throw Error("All Philippine job-board search feeds are temporarily unavailable. Use the official job-board links below. "+errors.slice(0,5).join("; "));
  return {leads:out,sources,errors,checkedSources:sources.filter(s=>s.ok).length};
 }
+
+// Keep this module dependency-free so the existing free Render service can run it.
