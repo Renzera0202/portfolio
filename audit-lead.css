@@ -1,0 +1,27 @@
+/* Public audit lead magnet and international contact */
+.audit-section{padding:clamp(38px,7vw,78px) clamp(16px,4vw,52px);margin:28px 0;background:linear-gradient(135deg,#fffefa,#f0f4ff 58%,#f8f4ff);border:1px solid #e4e7ee;border-radius:24px;box-shadow:0 15px 42px rgba(34,49,79,.06)}
+.audit-wrap{max-width:1120px;margin:auto;display:grid;grid-template-columns:.9fr 1.1fr;gap:36px;align-items:center}
+.audit-copy .eyebrow{color:#5875b6;font-size:.68rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+.audit-copy h2{font:800 clamp(1.9rem,4vw,3rem)/1.12 Manrope,sans-serif;letter-spacing:-.045em;margin:12px 0;color:#17233d}
+.audit-copy p{color:#697386;line-height:1.8}.audit-points{padding:0;list-style:none;display:grid;gap:10px;margin:20px 0 0}
+.audit-points li{display:flex;gap:10px;color:#48556b;font-weight:600;font-size:.87rem}.audit-points i{color:#4d9b7a;margin-top:4px}
+.audit-form{padding:clamp(18px,3vw,27px);background:#fffefa;border:1px solid #e3e6ed;border-radius:18px;box-shadow:0 12px 34px rgba(34,49,79,.07);display:grid;gap:14px}
+.audit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.audit-form label{display:grid;gap:6px;color:#46516a;font-size:.75rem;font-weight:800}.audit-form .audit-wide{grid-column:1/-1}
+.audit-form input:not([type=checkbox]),.audit-form select,.audit-form textarea{width:100%;min-width:0;padding:12px 13px;border:1px solid #dfe3eb;border-radius:10px;background:#fff;color:#17233d;font:500 .84rem "DM Sans",sans-serif;outline:none}
+.audit-form textarea{resize:vertical;min-height:100px}.audit-form input:focus,.audit-form select:focus,.audit-form textarea:focus{border-color:#8da9df;box-shadow:0 0 0 3px rgba(141,169,223,.18)}
+.audit-consent{display:flex!important;grid-template-columns:auto 1fr;align-items:flex-start;gap:9px!important;font-weight:500!important;line-height:1.5}.audit-consent input{margin-top:3px;accent-color:#5875b6}
+.audit-submit{width:100%;min-height:49px;border:0;border-radius:11px;background:#17233d;color:white;font:800 .86rem Manrope,sans-serif;cursor:pointer}.audit-submit:disabled{opacity:.6;cursor:wait}
+.audit-message{min-height:20px;margin:0;color:#5875b6;font-size:.78rem;line-height:1.5}.audit-privacy{margin:0;color:#8991a0;font-size:.68rem}
+.audit-trap{position:absolute!important;left:-10000px!important;top:auto!important;width:1px!important;height:1px!important;overflow:hidden!important}
+.international-bar{margin:28px 0 36px;padding:26px 22px;background:#fffefa;border:1px solid #e4e6e9;border-radius:20px;text-align:center;box-shadow:0 10px 30px rgba(34,49,79,.05)}
+.international-bar h2{font:800 clamp(1.25rem,2.5vw,1.7rem) Manrope,sans-serif;margin:0 0 5px}.international-bar p{margin:0;color:#778092;font-size:.84rem}
+.international-links{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:18px}
+.international-links a,.international-links button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:43px;padding:10px 16px;border:1px solid #e3e6ed;border-radius:11px;background:white;color:#34415a;font:700 .78rem "DM Sans",sans-serif;cursor:pointer}
+.international-links .book-call{background:#17233d;color:white;border-color:#17233d}
+.audit-booking-modal{display:none;position:fixed;inset:0;z-index:10050;background:rgba(16,24,40,.72);padding:18px;place-items:center}.audit-booking-modal.is-open{display:grid}
+.audit-booking-dialog{position:relative;width:min(850px,100%);max-height:92vh;overflow:auto;padding:25px;background:#fffefa;border-radius:18px;box-shadow:0 25px 90px rgba(0,0,0,.28)}
+.audit-booking-dialog h2{font:800 1.4rem Manrope;margin:0 38px 6px 0}.audit-booking-dialog p{color:#737d8e;font-size:.84rem}
+.audit-booking-close{position:absolute;right:15px;top:12px;width:36px;height:36px;border:0;border-radius:50%;background:#f0f2f6;color:#26334b;font-size:23px;cursor:pointer}
+.audit-booking-frame{width:100%;height:min(680px,70vh);border:0;border-radius:10px;background:#f7f8fb}.audit-booking-fallback{padding:22px;border:1px dashed #cbd3e2;border-radius:13px;background:#f7f8fc}.audit-booking-fallback a{color:#315da8;font-weight:800;text-decoration:underline}
+@media(max-width:820px){.audit-wrap{grid-template-columns:1fr;gap:22px}}@media(max-width:560px){.audit-section{padding:34px 14px;border-radius:18px}.audit-fields{grid-template-columns:1fr}.audit-form .audit-wide{grid-column:auto}.international-links{display:grid;grid-template-columns:1fr 1fr}.international-links a,.international-links button{width:100%;padding:10px 7px}.audit-booking-dialog{padding:19px}.audit-booking-frame{height:65vh}}
