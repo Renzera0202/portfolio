@@ -32,3 +32,10 @@ This work is isolated on `workstation/all-phases-upgrade`, created from the insp
 4. Confirm exports open correctly.
 5. Configure any required scheduler secrets outside source control.
 6. Merge to main only after tests and review.
+
+
+## Follow-up implementation pass
+- Added a validated JSON restore workflow with record-count preview and explicit destructive-action confirmation; it only replaces data after structural and size checks.
+- Added an opt-in daily-on-open automation run (runs once per local calendar day when the owner opens the Workstation); it is not a server-side scheduled job and does not run while the browser is closed.
+- Increased the Workstation JSON payload ceiling from 120 KB to 500 KB and the Express JSON parser ceiling to 600 KB. Existing Drive JSON storage remains in place; this is a compatibility-preserving capacity increase, not a multi-file storage migration.
+- Added an in-memory replacement method used only by the validated restore flow. Restore still depends on successful Google Drive save confirmation.
