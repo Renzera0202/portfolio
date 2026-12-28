@@ -10,7 +10,7 @@ function text(l,k){const v=String(l[k]||"");return v==="Not listed"?"":v;}functi
 if((h==="onlinejobs.ph"||h==="www.onlinejobs.ph")&&/\/jobseekers\/job\//.test(p))return true;
 if((h==="ph.jobstreet.com"||h==="jobstreet.com.ph")&&/\/(job|job-listing)\//.test(p))return true;
 if((h==="ph.indeed.com"||h==="indeed.com.ph")&&/\/(viewjob|rc\/clk)/.test(p))return true;
-if((h==="kalibrr.com"||h==="www.kalibrr.com")&&(/\/jobs?\//.test(p)||/\/c\/[^/]+\/jobs?\//.test(p)))return true;
+if((h==="kalibrr.ph"||h==="www.kalibrr.ph"||h==="kalibrr.com"||h==="www.kalibrr.com")&&(/\/jobs?\//.test(p)||/\/c\/[^/]+\/jobs?\//.test(p)))return true;
 if((h==="bossjob.ph"||h==="www.bossjob.ph")&&(/\/(en-us\/)?job\//.test(p)||/\/job-detail\//.test(p)))return true;
 if((h==="mynimo.com"||h==="www.mynimo.com")&&(/\/job\//.test(p)||/\/jobs\//.test(p)))return true;
 if(h==="philjobnet.gov.ph"&&/\/job-vacancies\/[^/]+/.test(p))return true;
