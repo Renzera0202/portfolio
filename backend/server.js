@@ -1292,7 +1292,7 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
       leads: Array.isArray(data.leads) ? data.leads : [],
       notes: Array.isArray(data.notes) ? data.notes : [],
       applications: Array.isArray(data.applications) ? data.applications : [],
-      clients: Array.isArray(data.clients) ? data.clients : [],
+      clients: Array.isArray(data.clients) ? data.clients.map(client => ({ ...client, portal: client.portal ? { email: client.portal.email, mustChangePassword: client.portal.mustChangePassword, createdAt: client.portal.createdAt, passwordChangedAt: client.portal.passwordChangedAt } : undefined })) : [],
       transactions: Array.isArray(data.transactions) ? data.transactions : [],
       timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [],
       suite: data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {},
