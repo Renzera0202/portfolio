@@ -50,7 +50,10 @@
     add("leads",d.leads,x=>x.company||x.name,x=>[x.name,x.email,x.position,x.status].filter(Boolean).join(" · "));
     add("applications",d.applications,x=>x.company||x.role,x=>[x.role,x.status].filter(Boolean).join(" · "));
     add("clients",d.clients,x=>x.name,x=>[x.email,x.project,x.service].filter(Boolean).join(" · "));
-    add("notes",d.notes,x=>x.title,x=>x.body||"Note");\n    add("growth",d.suite?.testimonials,x=>x.client,x=>x.quote||"Testimonial");\n    add("growth",d.suite?.certificates,x=>x.title,x=>x.provider||"Certificate");\n    add("growth",d.suite?.training,x=>x.title,x=>[x.provider,x.status].filter(Boolean).join(" · "));
+    add("notes",d.notes,x=>x.title,x=>x.body||"Note");
+    add("growth",d.suite?.testimonials,x=>x.client,x=>x.quote||"Testimonial");
+    add("growth",d.suite?.certificates,x=>x.title,x=>x.provider||"Certificate");
+    add("growth",d.suite?.training,x=>x.title,x=>[x.provider,x.status].filter(Boolean).join(" · "));
     add("finance",d.suite?.invoices,x=>x.client,x=>["Invoice",x.number,x.status].filter(Boolean).join(" · "));
     root.innerHTML=rows.slice(0,12).map(x=>'<button class="ws-search-result" data-search-kind="'+escapeHtml(x.kind)+'">'+escapeHtml(x.title)+'<small>'+escapeHtml(x.sub)+'</small></button>').join("")||'<div class="ws-dashboard-empty">No matching records found.</div>';
     root.hidden=false;
