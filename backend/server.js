@@ -17,11 +17,11 @@ app.disable("x-powered-by");
 app.use(helmet());
 app.use(express.json({ limit: "600kb" }));
 
-const allowedOrigin = process.env.FRONTEND_ORIGIN;
+const allowedOrigin = "https://renzeracorpuz.site";
 
 app.use(cors({
   origin: allowedOrigin,
-  methods: ["GET", "POST", "PUT", "DELETE"],
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
@@ -1230,6 +1230,245 @@ async function saveDriveJson(drive, file, data) {
   if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
   else await drive.files.create({ requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" }, media, fields: "id,name" });
 }
+
+/* ============================================
+   PUBLIC WEBSITE AUDIT LEADS
+   Public form -> existing Website Creation Leads
+============================================ */
+const publicAuditLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: "draft-7",
+  legacyHeaders: false
+});
+
+let publicAuditWriteQueue = Promise.resolve();
+function withPublicAuditWriteLock(work) {
+  const current = publicAuditWriteQueue.then(work, work);
+  publicAuditWriteQueue = current.then(() => undefined, () => undefined);
+  return current;
+}
+
+function normalizePublicAuditWebsite(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:") return null;
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+    url.hash = "";
+    url.search = "";
+    url.pathname = url.pathname.replace(/\/+$/, "");
+    return url.origin + url.pathname;
+  } catch {
+    return null;
+  }
+}
+
+function publicAuditManilaDate(offsetDays = 0) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return new Date(Date.UTC(
+    Number(values.year),
+    Number(values.month) - 1,
+    Number(values.day) + offsetDays
+  )).toISOString().slice(0, 10);
+}
+
+const publicAuditServices = new Set([
+  "New Business Website",
+  "Website Redesign",
+  "Landing Page",
+  "Workflow Automation",
+  "Virtual Assistant Support",
+  "Website + Workflow Setup",
+  "Not Sure Yet"
+]);
+
+app.post("/api/public/audit-lead", publicAuditLimiter, async (req, res) => {
+  if (String(req.body?.websiteConfirm || "").trim()) {
+    return res.status(400).json({ error: "Invalid submission." });
+  }
+
+  const clean = value => String(value || "").replace(/[\u0000-\u001F\u007F]/g, "").trim();
+  const name = clean(req.body?.name);
+  const email = clean(req.body?.email).toLowerCase();
+  const website = clean(req.body?.website);
+  const serviceNeeded = clean(req.body?.serviceNeeded);
+  const bottleneck = clean(req.body?.bottleneck);
+  const timezone = clean(req.body?.timezone);
+
+  if (req.body?.consent !== true) {
+    return res.status(400).json({ error: "Please agree to be contacted." });
+  }
+
+  if (
+    name.length < 2 || name.length > 120 ||
+    email.length > 180 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ||
+    !publicAuditServices.has(serviceNeeded) ||
+    bottleneck.length < 5 || bottleneck.length > 1500 ||
+    timezone.length < 1 || timezone.length > 80
+  ) {
+    return res.status(400).json({ error: "Please check your information and try again." });
+  }
+
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+  } catch {
+    return res.status(400).json({ error: "Please enter a valid timezone, such as Asia/Manila." });
+  }
+
+  const normalizedWebsite = normalizePublicAuditWebsite(website);
+  if (!normalizedWebsite) {
+    return res.status(400).json({ error: "Please enter a valid HTTPS business website URL." });
+  }
+
+  try {
+    const result = await withPublicAuditWriteLock(async () => {
+      const authClient = await googleAuth();
+      const { drive, file } = await workstationDriveFile(authClient);
+
+      let data = {
+        tasks: [], leads: [], notes: [], applications: [],
+        clients: [], transactions: [], timeEntries: [], suite: {}
+      };
+
+      if (file) {
+        const response = await drive.files.get(
+          { fileId: file.id, alt: "media" },
+          { responseType: "text" }
+        );
+        data = readDriveJson(response);
+      }
+
+      data.tasks = Array.isArray(data.tasks) ? data.tasks : [];
+      data.leads = Array.isArray(data.leads) ? data.leads : [];
+      data.suite = data.suite && typeof data.suite === "object" && !Array.isArray(data.suite)
+        ? data.suite : {};
+
+      const websiteLeads = data.leads.filter(lead => {
+        const type = String(lead.leadType || lead.category || "").toLowerCase();
+        return type.includes("website") || type.includes("business");
+      });
+
+      const duplicate = websiteLeads.some(lead => {
+        const existingEmail = clean(lead.email).toLowerCase();
+        const existingWebsite = normalizePublicAuditWebsite(lead.website || "");
+        return (existingEmail && existingEmail === email) ||
+          (existingWebsite && existingWebsite === normalizedWebsite);
+      });
+
+      if (duplicate) return { duplicate: true };
+
+      if (data.leads.length >= 500 || data.tasks.length >= 500) {
+        throw new Error("WORKSTATION_CAPACITY");
+      }
+
+      const now = new Date().toISOString();
+      const leadId = crypto.randomUUID();
+      const taskId = crypto.randomUUID();
+
+      const lead = {
+        id: leadId,
+        leadType: "website",
+        company: name,
+        name,
+        position: "",
+        businessType: serviceNeeded,
+        service: serviceNeeded,
+        website,
+        email,
+        phone: "",
+        sourceUrl: website,
+        dateFound: publicAuditManilaDate(),
+        status: "New",
+        follow: publicAuditManilaDate(2),
+        qualifications: "",
+        fitNotes: bottleneck,
+        timezone,
+        biggestBottleneck: bottleneck,
+        source: "Public Website Audit Form",
+        createdAt: now
+      };
+
+      const task = {
+        id: taskId,
+        title: "Follow up: Free website audit — " + name,
+        description: [
+          "Public website audit inquiry",
+          "Email: " + email,
+          "Website: " + website,
+          "Service: " + serviceNeeded,
+          "Timezone: " + timezone,
+          "Biggest bottleneck: " + bottleneck
+        ].join("\n"),
+        due: publicAuditManilaDate(2),
+        status: "To Do",
+        priority: "Normal",
+        tags: ["website-lead", "public-audit"],
+        leadId,
+        createdAt: now
+      };
+
+      data.suite.notifications = Array.isArray(data.suite.notifications)
+        ? data.suite.notifications : [];
+      data.suite.notifications.unshift({
+        id: crypto.randomUUID(),
+        type: "public-audit-lead",
+        title: "New Website Creation Lead",
+        detail: name + " submitted a free website and workflow audit request.",
+        leadId,
+        taskId,
+        createdAt: now,
+        read: false
+      });
+      data.suite.notifications = data.suite.notifications.slice(0, 100);
+
+      if (file) {
+        try {
+          await ensureDailyDriveBackup(drive, file);
+        } catch (backupError) {
+          console.warn("Public audit lead backup skipped:", backupError.message);
+        }
+      }
+
+      await saveDriveJson(drive, file, {
+        ...data,
+        leads: [lead, ...data.leads],
+        tasks: [task, ...data.tasks]
+      });
+
+      return { duplicate: false, leadId };
+    });
+
+    if (result.duplicate) {
+      return res.status(409).json({
+        error: "This email address or website has already submitted an audit request."
+      });
+    }
+
+    return res.status(201).json({
+      ok: true,
+      message: "Your audit request was received.",
+      leadId: result.leadId
+    });
+  } catch (error) {
+    console.error("Public audit lead submission failed:", error.message);
+    if (error.message === "WORKSTATION_CAPACITY") {
+      return res.status(409).json({
+        error: "The Workstation lead or task limit has been reached. Please try again later."
+      });
+    }
+    return res.status(502).json({
+      error: "Your request could not be saved. Please try again later."
+    });
+  }
+});
+
 async function listDriveBackups(drive) {
   const result = await drive.files.list({
     q: "name contains 'portfolio-workstation-backup-' and trashed=false",
