@@ -222,9 +222,19 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       const billableHours = entries.filter(x => x.billable !== false && x.nonBillable !== true).reduce((n,x)=>n+hours(x),0);
       const nonBillableHours = entries.filter(x => x.billable === false || x.nonBillable === true).reduce((n,x)=>n+hours(x),0);
       const tasks = arr(data, "tasks").filter(x => belongs(x) && x.status === "Completed" && String(x.completedAt || x.updatedAt || x.createdAt || "").slice(0,10) >= from && String(x.completedAt || x.updatedAt || x.createdAt || "").slice(0,10) <= to).map(x=>({ title: clean(x.title,180), completedAt: x.completedAt || x.updatedAt || x.createdAt || "" }));
-      const meetings = [...arr(data.suite || {}, "meetingNotes"), ...arr(data, "notes")].filter(x => belongs(x) && String(x.date || x.createdAt || "").slice(0,10) >= from && String(x.date || x.createdAt || "").slice(0,10) <= to);
-      const decisions = meetings.flatMap(x => (Array.isArray(x.decisions) ? x.decisions : x.decision ? [x.decision] : []).map(v=>clean(v,500))).filter(Boolean);
-      const actions = meetings.flatMap(x => (Array.isArray(x.nextActions) ? x.nextActions : Array.isArray(x.actionItems) ? x.actionItems : x.nextWeek ? [x.nextWeek] : []).map(v=>clean(typeof v==="string"?v:v.title,500))).filter(Boolean);
+      const noteDate = x => { const parsed = Date.parse(x.createdAt || x.date || ""); return Number.isFinite(parsed) ? new Date(parsed).toISOString().slice(0,10) : String(x.date || "").slice(0,10); };
+      const meetings = [...arr(data.suite || {}, "meetingNotes"), ...arr(data.suite || {}, "clientLogs"), ...arr(data, "notes")].filter(x => belongs(x) && noteDate(x) >= from && noteDate(x) <= to);
+      const decisions = meetings.flatMap(x => {
+        const explicit = Array.isArray(x.decisions) ? x.decisions : x.decision ? [x.decision] : [];
+        const lines = String(x.text || x.content || "").split(/\\r?\\n/).map(v=>v.trim()).filter(v=>/^decisions?\\s*[:—-]/i.test(v)).map(v=>v.replace(/^decisions?\\s*[:—-]\\s*/i,""));
+        return [...explicit, ...lines].map(v=>clean(v,500));
+      }).filter(Boolean);
+      const actions = meetings.flatMap(x => {
+        const explicit = Array.isArray(x.nextActions) ? x.nextActions : Array.isArray(x.actionItems) ? x.actionItems : x.nextWeek ? [x.nextWeek] : [];
+        const lines = String(x.text || x.content || "").split(/\\r?\\n/).map(v=>v.trim()).filter(v=>/^(?:next week|next action|action item)s?\\s*[:—-]/i.test(v)).map(v=>v.replace(/^(?:next week|next action|action item)s?\\s*[:—-]\\s*/i,""));
+        const typed = /action item|next week|next action/i.test(String(x.type || "")) ? [x.text || x.content || ""] : [];
+        return [...explicit, ...lines, ...typed].map(v=>clean(typeof v==="string"?v:v.title,500));
+      }).filter(Boolean);
       res.json({ client: { id: client.id, name: client.name, email: client.email }, from, to,
         billableHours: Number(billableHours.toFixed(2)), nonBillableHours: Number(nonBillableHours.toFixed(2)),
         completedTasks: tasks, decisions, nextWeekActions: actions });
