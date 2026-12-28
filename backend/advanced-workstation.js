@@ -111,7 +111,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       arr(data.suite, "notifications").unshift({ id: id(), type: "client-created", title: "Lead converted to active client", detail: clientName, clientId, createdAt: now, read: false });
       await persist(ctx);
       res.status(201).json({
-        ok: true, client: { id: client.id, name: client.name, email, timezone, status: client.status },
+        ok: true, client: { id: client.id, name: client.name, email, phone: client.phone, service: client.service, project: client.project, timezone, status: client.status, profile: client.profile, portal: { email, mustChangePassword: true, createdAt: now, slug: portalSlug } },
         contract, invoice, welcomeEmail: { ...welcome, body: welcome.body + "\n\nActivate your client portal using this one-time invitation link: https://renzeracorpuz.site/client-portal.html?invite=" + encodeURIComponent(rawPortalSecret) },
         portalUrl: "https://renzeracorpuz.site/client-portal.html",
         portalSlug, inviteUrl: "https://renzeracorpuz.site/client-portal.html?invite=" + encodeURIComponent(rawPortalSecret)
