@@ -1299,7 +1299,7 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
         deadline: value("deadline", 80),
         qualifications: value("qualifications", 1200),
         fitNotes: value("fitNotes", 1200),
-        leadType: value("leadType", 80) || "Job lead",
+        leadType: "Job lead",
         dateAdded: new Date().toISOString()
       };
     }).filter(Boolean);
