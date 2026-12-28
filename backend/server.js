@@ -4,6 +4,7 @@ import helmet from "helmet";
 import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcryptjs";
 import { google } from "googleapis";
 import "dotenv/config";
 import crypto from "node:crypto";
@@ -1499,14 +1500,14 @@ async function ensureDailyDriveBackup(drive, file) {
   return { created, files: keep };
 }
 function hashClientPassword(password) {
-  const salt = crypto.randomBytes(16);
-  return new Promise((resolve, reject) => crypto.scrypt(password, salt, 64, (error, key) => {
-    if (error) return reject(error);
-    resolve("scrypt$" + salt.toString("base64url") + "$" + key.toString("base64url"));
-  }));
+  return bcrypt.hash(password, 12);
 }
 async function verifyClientPassword(password, encoded) {
-  const parts = String(encoded || "").split("$");
+  const stored = String(encoded || "");
+  if (/^\$2[aby]\$/.test(stored)) {
+    try { return await bcrypt.compare(password, stored); } catch { return false; }
+  }
+  const parts = stored.split("$");
   if (parts.length !== 3 || parts[0] !== "scrypt") return false;
   try {
     const salt = Buffer.from(parts[1], "base64url"), expected = Buffer.from(parts[2], "base64url");
