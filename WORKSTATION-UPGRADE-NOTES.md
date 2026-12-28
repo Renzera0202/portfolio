@@ -1,0 +1,34 @@
+# Renzera Workstation – Upgrade implementation notes
+
+## Safe branch
+This work is isolated on `workstation/all-phases-upgrade`, created from the inspected `main` commit. Production `main` has not been changed.
+
+## Existing capabilities found in the code audit
+- Owner login and owner-protected Workstation APIs.
+- Google Drive JSON storage for tasks, leads, notes, applications, clients, transactions, time entries and suite data.
+- Work Leads / Website Leads CRM, lead import, duplicate checks and Indeed Philippines feed discovery.
+- Task board, notes, calendar, applications, clients, income, time tracking, daily checklist, recurring task templates, reminders, goals, client onboarding, finance, sales/application tracker, writing studio and browser tools.
+- Google Calendar integration and password-protected Client Center downloads.
+
+## Additive work in this branch
+- Adds an Automation Center tab without replacing existing tabs.
+- Adds opt-in follow-up task generation with idempotency keys.
+- Adds browser notifications for due tasks when permission is already granted.
+- Adds manual daily briefing, activity log, JSON export backup and CSV exports.
+- All new settings and history are stored under the existing `suite` object.
+
+## Important limitations / remaining rollout work
+- A real server-side daily scheduler needs a secure scheduler secret configured in Render or GitHub Actions secrets. Do not hardcode credentials. This branch does not claim a background scheduler is active.
+- A restore flow must validate and preview a backup before replacing live data; this additive release intentionally provides export only.
+- The existing backend still enforces a 120,000-character JSON payload limit. A safe storage redesign needs a migration/rollback plan and real account-data backup before changing it.
+- AI currently depends on the configured Gemini API key. The new automation tools do not require AI.
+- The commercial multi-user edition requires a separate tenancy/authentication design; do not expose the owner-only JSON store to other users.
+- Production deployment and browser testing require the owner's Render/GitHub environment and authenticated account.
+
+## Deployment checklist
+1. Test on the branch with a non-production test account/data copy.
+2. Confirm login, Google Drive read/write, calendar, Client Center and all current tabs.
+3. Test automation with sample records only in the test copy.
+4. Confirm exports open correctly.
+5. Configure any required scheduler secrets outside source control.
+6. Merge to main only after tests and review.
