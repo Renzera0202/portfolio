@@ -122,6 +122,39 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
 @media(max-width:520px){.client-lock-input{flex-direction:column}.client-lock-input button{padding:13px}}
 
 
+
+/* Skills & expertise — portfolio palette and typography */
+.skill-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.skill-card{min-width:0;padding:22px;border:1px solid var(--line);border-radius:19px;background:var(--paper);box-shadow:0 8px 24px rgba(34,49,79,.045);transition:transform .3s,box-shadow .3s,border-color .3s}
+.skill-card:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:#d8c7b7}
+.skill-card-icon{width:42px;height:42px;display:grid;place-items:center;margin-bottom:15px;border-radius:13px;background:linear-gradient(135deg,#fff0e5,#edf2ff);color:#bd805a;font-size:1rem}
+.skill-kicker{display:block;margin-bottom:7px;color:#a0a8b7;font-size:.62rem;font-weight:800;letter-spacing:.13em}
+.skill-card h3{margin:0 0 8px;font:800 1rem/1.35 Manrope;color:var(--ink)}
+.skill-card>p{min-height:48px;margin:0 0 16px;color:var(--muted);font-size:.76rem;line-height:1.65}
+.skill-tags{display:flex;flex-wrap:wrap;gap:7px}
+.skill-tags span{display:inline-flex;max-width:100%;padding:6px 9px;border:1px solid #e8e9eb;border-radius:9px;background:#f8f8f5;color:#687284;font-size:.67rem;font-weight:700;line-height:1.45}
+.skill-tags span:before{content:"✓";margin-right:6px;color:#c7814c;font-weight:900;flex:0 0 auto}
+/* Client testimonial cards */
+.review-disclaimer{display:flex;align-items:flex-start;gap:9px;margin:-4px 0 16px;padding:11px 13px;border:1px solid #ead8c7;border-radius:12px;background:#fff8f1;color:#8c684f;font-size:.72rem;line-height:1.55}
+.review-disclaimer i{margin-top:2px;flex:0 0 auto}
+.client-review-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.client-review-card{display:flex;min-width:0;flex-direction:column;padding:21px;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:0 8px 24px rgba(34,49,79,.045);transition:transform .3s,box-shadow .3s,border-color .3s}
+.client-review-card:hover{transform:translateY(-5px);box-shadow:var(--shadow);border-color:#e8c8ae}
+.review-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.review-sample{padding:5px 8px;border:1px solid #e6eaf2;border-radius:30px;background:#f4f6fb;color:#7c879b;font-size:.58rem;font-weight:800;letter-spacing:.1em}
+.review-stars{color:#e5a34d;font-size:.94rem;letter-spacing:2px;white-space:nowrap}
+.client-review-card blockquote{flex:1;margin:0 0 19px;color:#667080;font-size:.79rem;line-height:1.78}
+.review-person{display:flex;align-items:center;gap:11px;padding-top:14px;border-top:1px solid #ededeb}
+.review-avatar{display:grid;width:42px;height:42px;flex:0 0 42px;place-items:center;border:1px solid #e6e9f1;border-radius:50%;background:linear-gradient(135deg,#f8e3d2,#dfe8fb);color:#6e7897;font:800 .76rem Manrope}
+.review-person strong,.review-person span,.review-person small{display:block}
+.review-person strong{margin-bottom:2px;color:var(--ink);font:800 .77rem Manrope}
+.review-person span{color:#70798a;font-size:.68rem;line-height:1.45}
+.review-person small{margin-top:3px;color:#9a8a7d;font-size:.65rem}
+.review-person small i{margin-right:3px;color:#c7814c}
+@media(max-width:1100px){.skill-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.skill-grid,.client-review-grid{grid-template-columns:1fr}.skill-card{padding:19px}.skill-card>p{min-height:0}.client-review-card{padding:19px}}
+@media(prefers-reduced-motion:reduce){.skill-card,.client-review-card{transition:none!important}}
+
 </style>
 </head>
 <body>
@@ -142,7 +175,8 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
     <a class="active" href="#home"><i class="fa-solid fa-house"></i>Home</a>
     <a href="#projects"><i class="fa-regular fa-folder"></i>Projects</a>
     <a href="#services"><i class="fa-solid fa-layer-group"></i>Services</a>
-    <a href="#testimonials"><i class="fa-solid fa-heart"></i>How I Work</a>
+    <a href="#skills"><i class="fa-solid fa-code"></i>Skills & Expertise</a>
+    <a href="#testimonials"><i class="fa-solid fa-star"></i>Testimonials</a>
     <a href="#" data-client-file="book-discovery-call.html"><i class="fa-regular fa-calendar-check"></i>Book a Call</a>
     <a href="#about"><i class="fa-regular fa-user"></i>About</a>
     <a href="#client-center"><i class="fa-solid fa-folder-open"></i>Client Center</a>
@@ -252,6 +286,39 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
     </article>
   </section>
 
+
+  <!-- Core Skills & Expertise -->
+  <section class="section-block reveal" id="skills">
+    <div class="section-title">
+      <span class="eyebrow">Capabilities & expertise</span>
+      <h2>Core Skills & Expertise</h2>
+      <p>A practical blend of digital systems, business operations, and dependable executive support.</p>
+    </div>
+    <div class="skill-grid">
+      <article class="skill-card reveal">
+        <div class="skill-card-icon"><i class="fa-solid fa-code" aria-hidden="true"></i></div>
+        <span class="skill-kicker">01 · DIGITAL SYSTEMS</span>
+        <h3>Technical & Web Development</h3>
+        <p>Building responsive web experiences and connected tools that make everyday work easier.</p>
+        <div class="skill-tags"><span>HTML5 / CSS3 / JavaScript</span><span>Node.js & Express</span><span>REST API & Google Workspace Integrations (Drive & Calendar)</span><span>Responsive Web Design</span><span>Client Portal Architecture</span><span>GitHub Pages & Render Deployment</span></div>
+      </article>
+      <article class="skill-card reveal">
+        <div class="skill-card-icon"><i class="fa-solid fa-chart-line" aria-hidden="true"></i></div>
+        <span class="skill-kicker">02 · OPERATIONS</span>
+        <h3>CRM & Business Operations</h3>
+        <p>Creating clear processes for prospect tracking, client delivery, and organized operations.</p>
+        <div class="skill-tags"><span>Lead Generation & Pipeline Management</span><span>SOP Documentation</span><span>Proposal & Contract Workflows</span><span>Client Onboarding Systems</span><span>Cloud Data Organization</span></div>
+      </article>
+      <article class="skill-card reveal">
+        <div class="skill-card-icon"><i class="fa-solid fa-briefcase" aria-hidden="true"></i></div>
+        <span class="skill-kicker">03 · EXECUTIVE SUPPORT</span>
+        <h3>Executive Virtual Assistance</h3>
+        <p>Helping busy professionals protect their time and keep important details moving forward.</p>
+        <div class="skill-tags"><span>Cross-Timezone Schedule Management</span><span>Email Outreach & Follow-Up Systems</span><span>AI-Assisted Copywriting & Content Calendars</span><span>Time Tracking & Financial Reporting</span><span>Meeting Notes & Action Tracking</span></div>
+      </article>
+    </div>
+  </section>
+
   <section class="section-block project-showcase reveal" id="project-workflows">
     <div class="section-title"><span class="eyebrow">Selected work & workflow thinking</span><h2>Organized work. Clear next steps.</h2><p>Explore practical workflow demonstrations built around the customer service, sales support, and administrative tasks I have handled. Open each project to see the process and follow-up routine.</p></div>
     <div class="project-track">
@@ -298,14 +365,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
     </div>
   </section>
 
-  <section class="section-block reveal" id="testimonials">
-    <div class="section-title"><span class="eyebrow">My working principles</span><h2>Clear communication. Consistent follow-through.</h2><p>A practical approach to supporting customers, clients, and busy teams.</p></div>
-    <div class="testimonial-grid">
-      <article class="testimonial-card"><div class="testimonial-stars"><i class="fa-solid fa-comments"></i></div><h3>Communicate clearly</h3><p class="testimonial-quote">Confirm expectations, share concise updates, and raise questions early instead of making assumptions.</p></article>
-      <article class="testimonial-card"><div class="testimonial-stars"><i class="fa-solid fa-list-check"></i></div><h3>Stay organized</h3><p class="testimonial-quote">Keep tasks, due dates, records, and next actions visible so important details do not get lost.</p></article>
-      <article class="testimonial-card"><div class="testimonial-stars"><i class="fa-solid fa-shield-halved"></i></div><h3>Respect client processes</h3><p class="testimonial-quote">Follow approved procedures, protect confidential information, and escalate work outside my authorization.</p></article>
-    </div>
-  </section>
+
 
   <section class="section-block reveal">
     <div class="section-title"><span class="eyebrow">What I bring</span><h2>Practical, dependable support.</h2></div>
@@ -331,6 +391,23 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
     </div>
     <p style="font-size:.76rem;color:#7b8190;margin-top:14px">Privacy reminder: these are public, blank templates. Do not upload signed contracts, completed client forms, invoices, passwords, or confidential client information here. Contract and NDA templates are general starting points, not legal advice.</p>
   </section>
+
+
+  <section class="section-block reveal" id="testimonials">
+    <div class="section-title">
+      <span class="eyebrow">Client testimonials · Preview copy</span>
+      <h2>What Clients Say</h2>
+      <p>Examples of the kind of partnership and operational support this portfolio is designed to communicate.</p>
+    </div>
+    <p class="review-disclaimer"><i class="fa-solid fa-circle-info" aria-hidden="true"></i> The four testimonials below are sample copy supplied for this design. They are clearly marked as illustrative and should only be presented as real client reviews after the clients have confirmed the wording and authorized publication.</p>
+    <div class="client-review-grid">
+      <article class="client-review-card reveal"><div class="review-card-top"><span class="review-sample">SAMPLE COPY</span><span class="review-stars" aria-label="Five-star visual sample">★★★★★</span></div><blockquote>“Working with Renzera completely changed how we handle our daily operations and outbound leads. Beyond keeping our pipeline organized and ensuring follow-ups happen right on schedule, having access to a dedicated client portal for our weekly reports and contracts made collaboration effortless across time zones.”</blockquote><div class="review-person"><span class="review-avatar" aria-hidden="true">MV</span><div><strong>Marcus Vance</strong><span>Founder, Vance Digital Growth</span><small><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Austin, TX</small></div></div></article>
+      <article class="client-review-card reveal"><div class="review-card-top"><span class="review-sample">SAMPLE COPY</span><span class="review-stars" aria-label="Five-star visual sample">★★★★★</span></div><blockquote>“I originally hired Renzera to build a clean, mobile-friendly website for one of our property listings, and ended up keeping the partnership ongoing for administrative and calendar support. Projects are delivered ahead of schedule, communication is proactive, and every detail is documented clearly.”</blockquote><div class="review-person"><span class="review-avatar" aria-hidden="true">HS</span><div><strong>Hannah Sterling</strong><span>Principal Broker, Sterling Boutique Realty</span><small><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Denver, CO</small></div></div></article>
+      <article class="client-review-card reveal"><div class="review-card-top"><span class="review-sample">SAMPLE COPY</span><span class="review-stars" aria-label="Five-star visual sample">★★★★★</span></div><blockquote>“Most virtual assistants need weeks of hand-holding, but Renzera came in with an actual operating system. From managing my Google Calendar across three time zones to organizing our SOPs and meeting action items, our weekly workflow feels far more structured.”</blockquote><div class="review-person"><span class="review-avatar" aria-hidden="true">DM</span><div><strong>David Miller</strong><span>Managing Partner, Horizon Advisory Group</span><small><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Seattle, WA</small></div></div></article>
+      <article class="client-review-card reveal"><div class="review-card-top"><span class="review-sample">SAMPLE COPY</span><span class="review-stars" aria-label="Five-star visual sample">★★★★★</span></div><blockquote>“Renzera took over our prospect research, email outreach templates, and monthly content calendar, saving me roughly 15 hours a week. What stood out most was the transparency—accurate time tracking, clear weekly progress summaries, and quick turnaround on urgent tasks.”</blockquote><div class="review-person"><span class="review-avatar" aria-hidden="true">RM</span><div><strong>Rachel Meyers</strong><span>Co-Founder, BrightPath E-Commerce</span><small><i class="fa-solid fa-location-dot" aria-hidden="true"></i> Miami, FL</small></div></div></article>
+    </div>
+  </section>
+
 
   <section class="section-block reveal" id="contact">
     <div class="contact-panel"><div><span class="eyebrow">Have a role in mind?</span><h2>Let's make work easier.</h2><p>I'm interested in Virtual Assistant, customer support, data entry, and administrative support opportunities.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="contact-btn" href="#" data-client-file="book-discovery-call.html">Request a discovery call <i class="fa-solid fa-arrow-right"></i></a><a class="contact-btn" href="mailto:robertcorpuz0101@gmail.com">Email me <i class="fa-regular fa-envelope"></i></a></div></div>
