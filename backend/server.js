@@ -1432,7 +1432,7 @@ app.post("/api/client/tasks", clientTaskLimiter, clientAuth, async (req, res) =>
     data.suite.notifications = Array.isArray(data.suite.notifications) ? data.suite.notifications : [];
     data.suite.notifications.unshift({ id: crypto.randomUUID(), type: "client-task", title: "New task request from " + client.name, detail: title, clientId: client.id, taskId: task.id, createdAt: new Date().toISOString(), read: false });
     data.suite.notifications = data.suite.notifications.slice(0, 100);
-    await ensureDailyDriveBackup(drive, file);
+    try { await ensureDailyDriveBackup(drive, file); } catch (backupError) { console.warn("Daily Workstation backup skipped; continuing the data save:", backupError.message); }
     await saveDriveJson(drive, file, data);
     res.json({ ok: true, task: { id: task.id, title: task.title, due: task.due } });
   } catch (error) {
@@ -1727,7 +1727,7 @@ app.post("/api/workstation/automation/scheduled", apiLimiter, async (req, res) =
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
     if (!file) return res.json({ ok: true, created: 0, reason: "No Workstation data file exists yet." });
-    await ensureDailyDriveBackup(drive, file);
+    try { await ensureDailyDriveBackup(drive, file); } catch (backupError) { console.warn("Scheduled Workstation backup skipped; continuing automation:", backupError.message); }
     const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
     const data = JSON.parse(response.data || "{}");
     data.tasks = Array.isArray(data.tasks) ? data.tasks : [];
