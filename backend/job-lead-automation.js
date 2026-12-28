@@ -26,7 +26,8 @@ const clean=v=>String(v||"").replace(/<!\[CDATA\[|\]\]>/g," ").replace(/<script[
 function tag(xml,n){const m=xml.match(new RegExp("<"+n+"(?:\\s[^>]*)?>([\\s\\S]*?)<\\/"+n+">","i"));return m?clean(m[1]):"";}
 function directPosting(source,value){try{const u=new URL(value),host=u.hostname.toLowerCase(),aliases=source.host==="onlinejobs.ph"?["www.onlinejobs.ph","v2.onlinejobs.ph"]:["www."+source.host];return u.protocol==="https:"&&(host===source.host||aliases.includes(host))&&source.accepts(u);}catch{return false;}}
 async function searchSource(source){
- const q='site:'+source.host+' Philippines ("'+TERMS.join('" OR "')+'")';
+ const searchTerms=["virtual assistant","administrative assistant","data entry","office assistant","customer support","appointment setter"];
+ const q='site:'+source.host+' Philippines ("'+searchTerms.join('" OR "')+'")';
  const url="https://www.bing.com/search?format=rss&q="+encodeURIComponent(q);
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
  try{

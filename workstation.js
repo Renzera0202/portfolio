@@ -16,10 +16,13 @@ async function discoverJobs(force=false){
  status.textContent=force?"Searching current job vacancies…":"Checking for today's job leads…";
  try{
   const result=await api("/api/workstation/leads/discover",{method:"POST",body:JSON.stringify({force})});
-  if(result.skipped){status.textContent="✓ Daily search already completed. Last run: "+new Date(result.lastRunAt).toLocaleString();return;}
-  data.jobLeadAutomation={lastRunAt:result.lastRunAt,searched:result.searched,added:result.added,duplicates:result.duplicates};
+  if(result.skipped){status.textContent="Daily automatic search already ran at "+new Date(result.lastRunAt).toLocaleString()+". Tap Discover Jobs to force a fresh search.";return;}
+  data.jobLeadAutomation={lastRunAt:result.lastRunAt,searched:result.searched,added:result.added,duplicates:result.duplicates,checkedSources:result.checkedSources,sources:result.sources||[],sourceErrors:result.sourceErrors||[]};
   if(Array.isArray(result.leads)&&result.leads.length){const ids=new Set(data.leads.map(x=>x.id));data.leads=[...result.leads.filter(x=>!ids.has(x.id)),...data.leads];render();}
-  const sourceSummary=Array.isArray(result.sources)?result.sources.map(s=>s.name+": "+(s.ok?(s.found+" found"):"unavailable")).join(" · "):"";status.textContent=result.added>0?"✓ Search complete: "+result.added+" new leads imported; "+result.duplicates+" duplicates skipped. "+result.searched+" recent direct postings reviewed across "+(result.checkedSources||0)+" sources.":"Search complete: no verified recent direct postings found. Checked "+(result.checkedSources||0)+" sources; "+(result.duplicates||0)+" duplicates skipped. Use the trusted PH and government job links below. ";if(sourceSummary)status.textContent+=" Sources: "+sourceSummary;
+  const sourceSummary=Array.isArray(result.sources)?result.sources.map(s=>s.name+": "+(s.ok?(s.found+" found"):"ERROR — "+(s.error||"unavailable"))).join(" · "):"";
+  status.textContent=result.added>0?"✓ Search complete: "+result.added+" new leads imported; "+result.duplicates+" duplicates skipped. "+result.searched+" verified recent postings found across "+(result.checkedSources||0)+" working feeds.":"Search complete: no verified recent direct postings found. "+(result.checkedSources||0)+" feeds responded; "+(result.duplicates||0)+" duplicates skipped. Use the trusted PH and government job links below.";
+  if(sourceSummary)status.textContent+=" Source results: "+sourceSummary;
+  if(Array.isArray(result.sourceErrors)&&result.sourceErrors.length)status.textContent+=" Feed errors: "+result.sourceErrors.join(" · ");
   $("sync-status").textContent="✓ Job leads saved to private Google Drive";
  }catch(e){status.textContent="Job search unavailable: "+e.message;$("sync-status").textContent="Job search unavailable: "+e.message;}
  finally{if(button)button.disabled=false;}
