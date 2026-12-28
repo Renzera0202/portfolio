@@ -7,7 +7,7 @@ import jwt from "jsonwebtoken";
 import { google } from "googleapis";
 import "dotenv/config";
 import crypto from "node:crypto";
-import { discoverJobLeads } from "./job-lead-automation.js";
+import { discoverJobLeads, getJobSourceDirectory } from "./job-lead-automation.js";
 import clientCenterFiles from "./client-center-files.js";
 
 const app = express();
@@ -1396,7 +1396,8 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     if (!force && Number.isFinite(lastRun) && Date.now() - lastRun < 20 * 60 * 60 * 1000) {
       return res.json({ ok: true, skipped: true, reason: "Daily search already completed recently.", lastRunAt: previous.lastRunAt, added: 0, duplicates: 0, leads: [] });
     }
-    const discovered = await discoverJobLeads(50);
+    const discovery = await discoverJobLeads(100);
+    const discovered = discovery.leads;
     const existing = new Set(data.leads.map(l => {
       const url = String(l.sourceUrl || l.url || "").trim().toLowerCase();
       return url ? "url:" + url : "name:" + String(l.name || "").trim().toLowerCase() + "|" + String(l.company || "").trim().toLowerCase();
@@ -1408,23 +1409,23 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
       if (existing.has(key)) { duplicates++; continue; }
       existing.add(key);
       added.push({
-        id: crypto.randomUUID(), name: item.name, company: item.company, email: "",
+        id: crypto.randomUUID(), name: item.name, company: item.company || "", position: item.position || item.name, email: "",
         service: item.name, follow: "", status: "New", sourceUrl: item.sourceUrl,
         location: item.location, workSetup: item.workSetup, salary: item.salary,
         deadline: item.deadline, qualifications: item.qualifications, fitNotes: item.fitNotes,
-        leadType: "Job lead", sourceName: item.sourceName, postedDate: item.postedDate,
+        leadType: "Job lead", sourceName: item.sourceName, postedDate: item.postedDate, dateFound: item.postedDate,
         dateAdded: new Date().toISOString()
       });
     }
     if (data.leads.length + added.length > 500) return res.status(409).json({ error: "CRM capacity reached (500 leads). Archive older leads before importing." });
     const lastRunAt = new Date().toISOString();
-    data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates };
+    data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates, checkedSources: discovery.checkedSources, sources: discovery.sources, sourceErrors: discovery.errors };
     const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, applications: Array.isArray(data.applications) ? data.applications : [], clients: Array.isArray(data.clients) ? data.clients : [], transactions: Array.isArray(data.transactions) ? data.transactions : [], timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [], suite: data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {}, jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
     if (payload.length > 500000) return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
     const media = { mimeType: "application/json", body: payload };
     if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
     else await drive.files.create({ requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" }, media, fields: "id,name" });
-    res.json({ ok: true, skipped: false, searched: discovered.length, added: added.length, duplicates, lastRunAt, leads: added });
+    res.json({ ok: true, skipped: false, searched: discovered.length, added: added.length, duplicates, checkedSources: discovery.checkedSources, sources: discovery.sources, sourceErrors: discovery.errors, governmentSources: getJobSourceDirectory().government, lastRunAt, leads: added });
   } catch (error) {
     console.error("AI job lead discovery failed:", error.message);
     res.status(502).json({ error: error.message || "Could not search and import job leads." });
