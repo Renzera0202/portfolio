@@ -98,7 +98,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       lead.convertedClientId = clientId; lead.convertedAt = now; lead.status = "Client";
       const welcome = {
         to: email, subject: "Welcome aboard — next steps for " + clientName,
-        body: "Hi " + clean(lead.contactName || lead.name || "there", 100) + ",\n\nWelcome aboard! I'm looking forward to working with you.\n\nYour client portal: https://renzeracorpuz.site/client-portal.html\nEmail: " + email + "\n\nFor security, please set a new password at first sign-in. We can finalize the service agreement and initial invoice together before work begins.\n\nBest,\nRobert Corpuz\nrobert.corpuzpup@gmail.com\nViber: +639922880302",
+        body: "Hi " + clean(lead.contactName || lead.name || "there", 100) + ",\n\nWelcome aboard! I'm looking forward to working with you.\n\nYour client portal: https://renzeracorpuz.site/client-portal.html\nEmail: " + email + "\n\nFor security, create your password using the one-time invitation link. We can finalize the service agreement and initial invoice together before work begins.\n\nBest,\nRobert Corpuz\nrobert.corpuzpup@gmail.com\nViber: +639922880302",
         status: "Draft", createdAt: now
       };
       arr(data.suite, "emailDrafts").unshift({ id: id(), ...welcome, clientId, leadId });
@@ -163,7 +163,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       const signerName = clean(req.body?.signerName, 160);
       const signatureData = String(req.body?.signatureData || "");
       if (!/^[A-Za-z0-9_-]{32,100}$/.test(token) || signerName.length < 2 ||
-          !/^data:image\/png;base64,[A-Za-z0-9+/=]{100,1400000}$/.test(signatureData)) {
+          !/^data:image\/png;base64,[A-Za-z0-9+/=]{100,180000}$/.test(signatureData)) {
         return res.status(400).json({ error: "Enter your name and provide a valid signature." });
       }
       const ctx = await load(), { data } = ctx, tokenHash = sha(token);
@@ -173,7 +173,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       if (!contract) return res.status(404).json({ error: "Contract not found." });
       if (contract.locked || contract.signature) return res.status(409).json({ error: "This contract has already been signed and locked." });
       const png = Buffer.from(signatureData.slice("data:image/png;base64,".length), "base64");
-      if (png.length < 100 || png.length > 128 * 1024 || png.subarray(0,8).toString("hex") !== "89504e470d0a1a0a") return res.status(400).json({ error: "Signature image must be a PNG under 1 MB." });
+      if (png.length < 100 || png.length > 128 * 1024 || png.subarray(0,8).toString("hex") !== "89504e470d0a1a0a") return res.status(400).json({ error: "Signature image must be a PNG under 128 KB." });
       const signedAt = new Date().toISOString();
       contract.signature = { signerName, imageData: signatureData, signedAt, ipAddress: String(req.ip || "").slice(0, 80), userAgent: clean(req.headers["user-agent"], 300) };
       contract.status = "Signed"; contract.locked = true; contract.lockedAt = signedAt;
