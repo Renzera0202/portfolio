@@ -98,7 +98,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       lead.convertedClientId = clientId; lead.convertedAt = now; lead.status = "Client";
       const welcome = {
         to: email, subject: "Welcome aboard — next steps for " + clientName,
-        body: "Hi " + clean(lead.contactName || lead.name || "there", 100) + ",\n\nWelcome aboard! I'm looking forward to working with you.\n\nYour client portal: https://renzeracorpuz.site/client-portal.html\nEmail: " + email + "\nTemporary password: [shared separately through a secure channel]\n\nFor security, please set a new password at first sign-in. We can finalize the service agreement and initial invoice together before work begins.\n\nBest,\nRobert Corpuz\nrobert.corpuzpup@gmail.com\nViber: +639922880302",
+        body: "Hi " + clean(lead.contactName || lead.name || "there", 100) + ",\n\nWelcome aboard! I'm looking forward to working with you.\n\nYour client portal: https://renzeracorpuz.site/client-portal.html\nEmail: " + email + "\n\nFor security, please set a new password at first sign-in. We can finalize the service agreement and initial invoice together before work begins.\n\nBest,\nRobert Corpuz\nrobert.corpuzpup@gmail.com\nViber: +639922880302",
         status: "Draft", createdAt: now
       };
       arr(data.suite, "emailDrafts").unshift({ id: id(), ...welcome, clientId, leadId });
@@ -111,7 +111,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       await persist(ctx);
       res.status(201).json({
         ok: true, client: { id: client.id, name: client.name, email, timezone, status: client.status },
-        contract, invoice, welcomeEmail: welcome, temporaryPassword,
+        contract, invoice, welcomeEmail: { ...welcome, body: welcome.body + "\n\nActivate your client portal using this one-time invitation link: https://renzeracorpuz.site/client-portal.html?invite=" + encodeURIComponent(rawPortalSecret) },
         portalUrl: "https://renzeracorpuz.site/client-portal.html",
         portalSlug, inviteUrl: "https://renzeracorpuz.site/client-portal.html?invite=" + encodeURIComponent(rawPortalSecret)
       });
@@ -173,7 +173,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       if (!contract) return res.status(404).json({ error: "Contract not found." });
       if (contract.locked || contract.signature) return res.status(409).json({ error: "This contract has already been signed and locked." });
       const png = Buffer.from(signatureData.slice("data:image/png;base64,".length), "base64");
-      if (png.length < 100 || png.length > 1024 * 1024 || png.subarray(0,8).toString("hex") !== "89504e470d0a1a0a") return res.status(400).json({ error: "Signature image must be a PNG under 1 MB." });
+      if (png.length < 100 || png.length > 128 * 1024 || png.subarray(0,8).toString("hex") !== "89504e470d0a1a0a") return res.status(400).json({ error: "Signature image must be a PNG under 1 MB." });
       const signedAt = new Date().toISOString();
       contract.signature = { signerName, imageData: signatureData, signedAt, ipAddress: String(req.ip || "").slice(0, 80), userAgent: clean(req.headers["user-agent"], 300) };
       contract.status = "Signed"; contract.locked = true; contract.lockedAt = signedAt;
@@ -278,8 +278,13 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       const payload = await result.json().catch(()=>({}));
       if (!result.ok) return res.status(502).json({ error: clean(payload.message || "Email provider rejected the message.",300) });
       const ctx = await load(), now = new Date().toISOString();
-      arr(ctx.data.suite || (ctx.data.suite = {}), "emailLogs").unshift({ id: id(), to, subject, sentAt: now, provider: "Resend", providerId: payload.id || "" });
       const clientId = clean(req.body?.clientId,100), leadId = clean(req.body?.leadId,100);
+      const emailLog = { id: id(), to, subject, sentAt: now, provider: "Resend", providerId: payload.id || "", clientId, leadId };
+      arr(ctx.data.suite || (ctx.data.suite = {}), "emailLogs").unshift(emailLog);
+      const clientRecord = arr(ctx.data, "clients").find(x => x.id === clientId);
+      if (clientRecord) { clientRecord.history = Array.isArray(clientRecord.history) ? clientRecord.history : []; clientRecord.history.unshift({ ...emailLog, type: "email-sent" }); }
+      const leadRecord = arr(ctx.data, "leads").find(x => x.id === leadId);
+      if (leadRecord) { leadRecord.history = Array.isArray(leadRecord.history) ? leadRecord.history : []; leadRecord.history.unshift({ ...emailLog, type: "email-sent" }); }
       if (clientId || leadId) {
         const due = new Date(Date.now() + 3 * 86400000).toISOString().slice(0,10);
         arr(ctx.data, "tasks").unshift({ id: id(), title: "Follow up on email: " + subject.slice(0,120), description: "Check for a reply from " + to + " before contacting again.", due, status: "To Do", priority: "Normal", clientId, leadId, automationKey: "email-followup:" + payload.id, createdAt: now });
