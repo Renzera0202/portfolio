@@ -3,16 +3,16 @@
 // Government vacancies are surfaced through the official CSC/DOLE portals and never
 // fabricated from generic search snippets.
 const SOURCES = [
-  { name:"JobStreet Philippines", host:"ph.jobstreet.com", url:"https://ph.jobstreet.com/jobs?keywords=virtual%20assistant%20OR%20administrative%20assistant", accepts:u=>/\\/(job|job-listing)\\//i.test(u.pathname) },
-  { name:"OnlineJobs.ph", host:"onlinejobs.ph", url:"https://www.onlinejobs.ph/jobseekers", accepts:u=>/\\/jobseekers\\/job\\//i.test(u.pathname) },
-  { name:"Kalibrr", host:"kalibrr.com", url:"https://www.kalibrr.com/home", accepts:u=>/\\/jobs?\\//i.test(u.pathname)||/\\/c\\/[^/]+\\/jobs?\\//i.test(u.pathname) },
-  { name:"Bossjob Philippines", host:"bossjob.ph", url:"https://bossjob.ph/", accepts:u=>/\\/(en-us\\/)?job\\//i.test(u.pathname)||/\\/job-detail\\//i.test(u.pathname) },
-  { name:"Mynimo", host:"mynimo.com", url:"https://www.mynimo.com/philippines", accepts:u=>/\\/job\\//i.test(u.pathname)||/\\/jobs\\//i.test(u.pathname) },
-  { name:"PhilJobNet (DOLE)", host:"philjobnet.gov.ph", url:"https://philjobnet.gov.ph/job-vacancies/", accepts:u=>/\\/job-vacancies\\/[^/]+/i.test(u.pathname) },
-  { name:"Indeed Philippines", host:"ph.indeed.com", url:"https://ph.indeed.com/jobs?q=administrative+assistant&l=Philippines", accepts:u=>/\\/(viewjob|rc\\/clk)/i.test(u.pathname) },
-  { name:"Foundit Philippines", host:"foundit.com.ph", url:"https://www.foundit.com.ph/search/administrative-jobs", accepts:u=>/\\/job\\//i.test(u.pathname) },
-  { name:"Jora Philippines", host:"ph.jora.com", url:"https://ph.jora.com/jobs-in-Philippines", accepts:u=>/\\/job\\//i.test(u.pathname) },
-  { name:"LinkedIn Jobs", host:"www.linkedin.com", url:"https://www.linkedin.com/jobs/search/?keywords=administrative%20assistant&location=Philippines", accepts:u=>/\\/jobs\\/view\\//i.test(u.pathname) }
+  { name:"JobStreet Philippines", host:"ph.jobstreet.com", url:"https://ph.jobstreet.com/jobs?keywords=virtual%20assistant%20OR%20administrative%20assistant", accepts:u=>/\/(job|job-listing)\//i.test(u.pathname) },
+  { name:"OnlineJobs.ph", host:"onlinejobs.ph", url:"https://www.onlinejobs.ph/jobseekers", accepts:u=>/\/jobseekers\/job\//i.test(u.pathname) },
+  { name:"Kalibrr", host:"kalibrr.com", url:"https://www.kalibrr.com/home", accepts:u=>/\/jobs?\//i.test(u.pathname)||/\/c\/[^/]+\/jobs?\//i.test(u.pathname) },
+  { name:"Bossjob Philippines", host:"bossjob.ph", url:"https://bossjob.ph/", accepts:u=>/\/(en-us\/)?job\//i.test(u.pathname)||/\/job-detail\//i.test(u.pathname) },
+  { name:"Mynimo", host:"mynimo.com", url:"https://www.mynimo.com/philippines", accepts:u=>/\/job\//i.test(u.pathname)||/\/jobs\//i.test(u.pathname) },
+  { name:"PhilJobNet (DOLE)", host:"philjobnet.gov.ph", url:"https://philjobnet.gov.ph/job-vacancies/", accepts:u=>/\/job-vacancies\/[^/]+/i.test(u.pathname) },
+  { name:"Indeed Philippines", host:"ph.indeed.com", url:"https://ph.indeed.com/jobs?q=administrative+assistant&l=Philippines", accepts:u=>/\/(viewjob|rc\/clk)/i.test(u.pathname) },
+  { name:"Foundit Philippines", host:"foundit.com.ph", url:"https://www.foundit.com.ph/search/administrative-jobs", accepts:u=>/\/job\//i.test(u.pathname) },
+  { name:"Jora Philippines", host:"ph.jora.com", url:"https://ph.jora.com/jobs-in-Philippines", accepts:u=>/\/job\//i.test(u.pathname) },
+  { name:"LinkedIn Jobs", host:"www.linkedin.com", url:"https://www.linkedin.com/jobs/search/?keywords=administrative%20assistant&location=Philippines", accepts:u=>/\/jobs\/view\//i.test(u.pathname) }
 ];
 export const GOVERNMENT_JOB_SOURCES = [
   {name:"Civil Service Commission — official government vacancies",url:"https://csc.gov.ph/career/index.php"},
@@ -21,7 +21,7 @@ export const GOVERNMENT_JOB_SOURCES = [
 ];
 const TERMS = ["virtual assistant","administrative assistant","office assistant","office staff","data entry","encoder","records officer","administrative aide","clerk","executive assistant","customer support","customer service","appointment setter","lead generation","operations assistant","government administrative assistant"];
 const BLOCKED = ["commission only","unpaid","volunteer","us only","usa only","must reside in the us","must be located in the united states"];
-const clean=v=>String(v||"").replace(/<!\\[CDATA\\[|\\]\\]>/g," ").replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&#39;|&apos;/gi,"'").replace(/&quot;/gi,'"').replace(/&#(\\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\\s+/g," ").trim().slice(0,3500);
+const clean=v=>String(v||"").replace(/<!\[CDATA\[|\]\]>/g," ").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&#39;|&apos;/gi,"'").replace(/&quot;/gi,'"').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g," ").trim().slice(0,3500);
 function tag(xml,n){const m=xml.match(new RegExp("<"+n+"(?:\\s[^>]*)?>([\\s\\S]*?)<\\/"+n+">","i"));return m?clean(m[1]):"";}
 function directPosting(source,value){try{const u=new URL(value);return u.protocol==="https:"&&u.hostname.toLowerCase()===source.host&&source.accepts(u);}catch{return false;}}
 async function searchSource(source){
@@ -32,9 +32,9 @@ async function searchSource(source){
   const response=await fetch(url,{signal:controller.signal,headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"Mozilla/5.0 (compatible; RenzeraWorkstation/1.0)"}});
   if(!response.ok)throw Error("Search feed HTTP "+response.status);
   const xml=await response.text();
-  if(!/<item\\b/i.test(xml))return {source:source.name,ok:true,found:0,leads:[]};
+  if(!/<item\b/i.test(xml))return {source:source.name,ok:true,found:0,leads:[]};
   const leads=[];
-  for(const match of xml.matchAll(/<item\\b[\\s\\S]*?<\\/item>/gi)){
+  for(const match of xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)){
    const item=match[0],title=tag(item,"title"),link=tag(item,"link"),description=tag(item,"description"),published=tag(item,"pubDate"),stamp=Date.parse(published),hay=(title+" "+description).toLowerCase();
    if(!title||!directPosting(source,link)||!TERMS.some(term=>hay.includes(term))||BLOCKED.some(term=>hay.includes(term)))continue;
    if(!Number.isFinite(stamp)||stamp>Date.now()+86400000||Date.now()-stamp>45*86400000)continue;
@@ -53,7 +53,7 @@ export async function discoverJobLeads(limit=50){
   else{const message=String(r.reason?.message||"unavailable");sources.push({name:SOURCES[i].name,ok:false,error:message});errors.push(SOURCES[i].name+": "+message);}
  }
  const seen=new Set(),out=[];
- for(const lead of all){const key=lead.sourceUrl.toLowerCase().replace(/[?#].*$/,"").replace(/\\/$/,"");if(seen.has(key))continue;seen.add(key);out.push(lead);if(out.length>=limit)break;}
+ for(const lead of all){const key=lead.sourceUrl.toLowerCase().replace(/[?#].*$/,"").replace(/\/$/,"");if(seen.has(key))continue;seen.add(key);out.push(lead);if(out.length>=limit)break;}
  if(!sources.some(s=>s.ok))throw Error("All Philippine job-board search feeds are temporarily unavailable. Use the official job-board links below. "+errors.slice(0,5).join("; "));
  return {leads:out,sources,errors,checkedSources:sources.filter(s=>s.ok).length};
 }
