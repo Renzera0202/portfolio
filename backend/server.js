@@ -1343,7 +1343,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
           client.portal.passwordHash = preservedHash;
         }
       }
-      await ensureDailyDriveBackup(drive, file);
+      try { await ensureDailyDriveBackup(drive, file); } catch (backupError) { console.warn("Daily Workstation backup skipped; continuing the data save:", backupError.message); }
       payload = JSON.stringify({
         tasks: data.tasks, leads: data.leads, notes: data.notes, applications: data.applications,
         clients: data.clients, transactions: data.transactions, timeEntries: data.timeEntries,
@@ -1406,7 +1406,7 @@ app.post("/api/client/password", clientLoginLimiter, clientAuth, async (req, res
     client.portal.passwordHash = await hashClientPassword(password);
     client.portal.mustChangePassword = false;
     client.portal.passwordChangedAt = new Date().toISOString();
-    await ensureDailyDriveBackup(drive, file);
+    try { await ensureDailyDriveBackup(drive, file); } catch (backupError) { console.warn("Daily Workstation backup skipped; continuing the data save:", backupError.message); }
     await saveDriveJson(drive, file, data);
     const token = jwt.sign({ role: "client", clientId: client.id, mustChangePassword: false }, requireEnv("JWT_SECRET"), { expiresIn: "8h", issuer: "robert-portfolio", audience: "renzera-client" });
     res.json({ ok: true, token, expiresIn: 28800 });
