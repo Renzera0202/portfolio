@@ -1241,9 +1241,10 @@ async function listDriveBackups(drive) {
 async function ensureDailyDriveBackup(drive, file) {
   if (!file) return { created: false, files: [] };
   const date = manilaDate(), name = "portfolio-workstation-backup-" + date + ".json";
-  let files = await listDriveBackups(drive);
+  let files = await listDriveBackups(drive), created = false;
   if (!files.some(x => x.name === name)) {
     await drive.files.copy({ fileId: file.id, requestBody: { name, mimeType: "application/json" }, fields: "id,name" });
+    created = true;
     files = await listDriveBackups(drive);
   }
   const cutoff = Date.now() - 7 * 24 * 60 * 60 * 1000;
@@ -1255,7 +1256,7 @@ async function ensureDailyDriveBackup(drive, file) {
       try { await drive.files.delete({ fileId: old.id }); } catch (error) { console.warn("Could not prune old Workstation backup:", error.message); }
     }
   }
-  return { created: !files.some(x => x.name === name), files: keep };
+  return { created, files: keep };
 }
 function hashClientPassword(password) {
   const salt = crypto.randomBytes(16);
@@ -1310,7 +1311,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
     if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions") || !validArray("timeEntries")) {
       return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
-    const payload = JSON.stringify({
+    let payload = JSON.stringify({
       tasks: data.tasks,
       leads: data.leads,
       notes: data.notes,
@@ -1339,6 +1340,14 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
         }
       }
       await ensureDailyDriveBackup(drive, file);
+      payload = JSON.stringify({
+        tasks: data.tasks, leads: data.leads, notes: data.notes, applications: data.applications,
+        clients: data.clients, transactions: data.transactions, timeEntries: data.timeEntries,
+        suite: data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {},
+        jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
+        updatedAt: new Date().toISOString()
+      });
+      if (payload.length > 500000) return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
     }
     const media = { mimeType: "application/json", body: payload };
     if (file) {
