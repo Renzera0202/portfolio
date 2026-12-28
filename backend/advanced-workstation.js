@@ -135,7 +135,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       if (!contract) return res.status(404).json({ error: "Contract not found." });
       if (contract.locked) return res.status(409).json({ error: "This contract has already been signed." });
       res.set("Cache-Control", "no-store");
-      res.json({ title: contract.title, clientName: contract.clientName, body: contract.body, amount: contract.amount, currency: contract.currency });
+      res.json({ title: contract.title || contract.name || "Proposal / Contract", clientName: contract.clientName || contract.client || "", body: contract.body || contract.content || contract.description || contract.text || "", amount: contract.amount, currency: contract.currency });
     } catch (error) {
       res.status(502).json({ error: "Could not load the signing document." });
     }
@@ -183,7 +183,7 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       contract.status = "Signed"; contract.locked = true; contract.lockedAt = signedAt;
       record.usedAt = signedAt; record.revoked = true;
       await persist(ctx);
-      res.json({ ok: true, signedAt, contract: { id: contract.id, title: contract.title, clientName: contract.clientName, body: contract.body, currency: contract.currency, amount: contract.amount, signature: contract.signature } });
+      res.json({ ok: true, signedAt, contract: { id: contract.id, title: contract.title || contract.name || "Proposal / Contract", clientName: contract.clientName || contract.client || "", body: contract.body || contract.content || contract.description || contract.text || "", currency: contract.currency, amount: contract.amount, signature: contract.signature } });
     } catch (error) {
       console.error("Contract signature save failed:", error.message);
       res.status(502).json({ error: "Could not save the signature. Please try again." });
