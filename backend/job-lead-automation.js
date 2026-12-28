@@ -20,7 +20,7 @@ export const GOVERNMENT_JOB_SOURCES = [
   {name:"PhilJobNet — DOLE official job portal (Government Jobs filter)",url:"https://philjobnet.gov.ph/job-vacancies/"},
   {name:"DOLE — Public Employment Service Offices",url:"https://ble.dole.gov.ph/peso-directory/"}
 ];
-const TERMS = ["virtual assistant","administrative assistant","office assistant","office staff","data entry","encoder","records officer","administrative aide","clerk","executive assistant","customer support","customer service","appointment setter","lead generation","operations assistant","government administrative assistant"];
+const TERMS = ["virtual assistant","administrative assistant","administrative officer","office assistant","office staff","office clerk","data entry","data encoder","encoder","records officer","records clerk","administrative aide","admin aide","clerk","executive assistant","customer support","customer service","appointment setter","lead generation","operations assistant","government administrative assistant","accounting clerk","personnel assistant","human resource assistant","office secretary","receptionist","computer operator"];
 const BLOCKED = ["commission only","unpaid","volunteer","us only","usa only","must reside in the us","must be located in the united states"];
 const clean=v=>String(v||"").replace(/<!\[CDATA\[|\]\]>/g," ").replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ").replace(/<[^>]+>/g," ").replace(/&nbsp;/gi," ").replace(/&amp;/gi,"&").replace(/&#39;|&apos;/gi,"'").replace(/&quot;/gi,'"').replace(/&#(\d+);/g,(_,n)=>String.fromCodePoint(Number(n))).replace(/\s+/g," ").trim().slice(0,3500);
 function tag(xml,n){const m=xml.match(new RegExp("<"+n+"(?:\\s[^>]*)?>([\\s\\S]*?)<\\/"+n+">","i"));return m?clean(m[1]):"";}
