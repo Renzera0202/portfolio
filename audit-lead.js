@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const API_BASE="https://portfolio-8d8g.onrender.com";
-// Add your Cal.com event URL here when available. Blank uses a truthful email fallback.
+// Discovery calls are coordinated directly by email; no external booking service is used.
 const CAL_BOOKING_URL="";
 const CONTACT_EMAIL="robert.corpuzpup@gmail.com";
 const form=document.getElementById("auditLeadForm");
