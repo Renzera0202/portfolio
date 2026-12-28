@@ -1247,8 +1247,8 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
-    if (payload.length > 120000) {
-      return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (payload.length > 500000) {
+      return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
     }
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
@@ -1353,8 +1353,8 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       suite: data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {},
       updatedAt: new Date().toISOString()
     });
-    if (payload.length > 120000) {
-      return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (payload.length > 500000) {
+      return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
     }
     const media = { mimeType: "application/json", body: payload };
     if (file) {
