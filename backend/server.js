@@ -1420,7 +1420,7 @@ app.post("/api/client/tasks", clientTaskLimiter, clientAuth, async (req, res) =>
     if (req.clientSession.mustChangePassword) return res.status(403).json({ error: "Change your temporary password before submitting a task." });
     const title = String(req.body?.title || "").trim(), description = String(req.body?.description || "").trim(), due = String(req.body?.due || "");
     if (!title || title.length > 180 || description.length > 3000 || (due && !isValidIsoDate(due))) return res.status(400).json({ error: "Enter a task title (180 characters max), details (3,000 characters max), and a valid optional due date." });
-    if (/(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)\s*[:=]/i.test(description)) return res.status(400).json({ error: "Do not submit passwords, API keys, tokens or recovery codes in task requests." });
+    if (/(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)/i.test(description)) return res.status(400).json({ error: "Do not submit passwords, API keys, tokens or recovery codes in task requests." });
     const authClient = await googleAuth(), { drive, file } = await workstationDriveFile(authClient);
     if (!file) return res.status(404).json({ error: "Workstation data is unavailable." });
     const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" }), data = readDriveJson(response);
