@@ -5,7 +5,7 @@
 const SOURCES = [
   { name:"JobStreet Philippines", host:"ph.jobstreet.com", url:"https://ph.jobstreet.com/jobs?keywords=virtual%20assistant%20OR%20administrative%20assistant", accepts:u=>/\/(job|job-listing)\//i.test(u.pathname) },
   { name:"OnlineJobs.ph", host:"onlinejobs.ph", url:"https://www.onlinejobs.ph/jobseekers", accepts:u=>/\/jobseekers\/job\//i.test(u.pathname) },
-  { name:"Kalibrr", host:"kalibrr.com", url:"https://www.kalibrr.com/home", accepts:u=>/\/jobs?\//i.test(u.pathname)||/\/c\/[^/]+\/jobs?\//i.test(u.pathname) },
+  { name:"Kalibrr", host:"kalibrr.ph", url:"https://www.kalibrr.ph/home/all-jobs", accepts:u=>/\/jobs?\//i.test(u.pathname)||/\/c\/[^/]+\/jobs?\//i.test(u.pathname) },
   { name:"Bossjob Philippines", host:"bossjob.ph", url:"https://bossjob.ph/", accepts:u=>/\/(en-us\/)?job\//i.test(u.pathname)||/\/job-detail\//i.test(u.pathname) },
   { name:"Mynimo", host:"mynimo.com", url:"https://www.mynimo.com/philippines", accepts:u=>/\/job\//i.test(u.pathname)||/\/jobs\//i.test(u.pathname) },
   { name:"PhilJobNet (DOLE)", host:"philjobnet.gov.ph", url:"https://philjobnet.gov.ph/job-vacancies/", accepts:u=>/\/job-vacancies\/[^/]+/i.test(u.pathname) },
