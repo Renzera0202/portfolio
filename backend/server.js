@@ -7,7 +7,7 @@ import jwt from "jsonwebtoken";
 import { google } from "googleapis";
 import "dotenv/config";
 import crypto from "node:crypto";
-import { discoverJobLeads, getJobSourceDirectory } from "./job-lead-automation.js";
+import { discoverJobLeads, getJobSourceDirectory, isTrustedJobPostingUrl } from "./job-lead-automation.js";
 import clientCenterFiles from "./client-center-files.js";
 
 const app = express();
@@ -1282,15 +1282,8 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       const name = value("name", 180) || value("role", 180);
       const company = value("company", 180) || value("employer", 180);
       const sourceUrl = value("sourceUrl", 2000) || value("url", 2000);
-      if (!name || !company) return null;
-      let safeUrl = "";
-      if (sourceUrl) {
-        try {
-          const parsed = new URL(sourceUrl);
-          if (parsed.protocol !== "https:") return null;
-          safeUrl = parsed.toString();
-        } catch { return null; }
-      }
+      if (!name || !company || !sourceUrl || !isTrustedJobPostingUrl(sourceUrl)) return null;
+      const safeUrl = new URL(sourceUrl).toString();
       return {
         id: crypto.randomUUID(),
         name,
@@ -1311,7 +1304,7 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       };
     }).filter(Boolean);
     if (!clean.length) {
-      return res.status(400).json({ error: "No valid leads. Each lead needs a name/role and company/employer; source URLs must use HTTPS." });
+      return res.status(400).json({ error: "No valid Work Leads. Each imported job needs a role, employer, and a direct HTTPS posting link from an approved Philippine job source." });
     }
 
     const authClient = await googleAuth();
