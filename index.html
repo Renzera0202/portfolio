@@ -317,7 +317,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
   </section>
 
   <section class="section-block reveal" id="client-center">
-    <div class="section-title"><span class="eyebrow">Protected resource library</span><h2>Client Center</h2><p>Explore the available documents and templates. Enter the Workstation owner password when you download or open a file.</p></div>
+    <div class="section-title"><span class="eyebrow">Protected resource library</span><h2>Client Center</h2><p>Explore the available documents and templates. Enter your separate Client Center password when you download or open a file.</p></div>
     <div class="cards">
       <article class="info-card"><i class="fa-solid fa-file-signature"></i><h3>VA Service Agreement</h3><p>General service terms, scope, schedule, payment, confidentiality, ownership, and signatures.</p><p><a href="#" data-client-file="va-service-agreement.html" download><b>Download editable template →</b></a></p></article>
       <article class="info-card"><i class="fa-solid fa-shield-halved"></i><h3>NDA / Confidentiality</h3><p>Template to define how non-public business and client information is protected.</p><p><a href="#" data-client-file="confidentiality-nda.html" download><b>Download editable template →</b></a></p></article>
@@ -341,11 +341,11 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
 <script>
 (() => {
 
- // Client Center files stay visible; the existing Workstation password is required for every file request.
+ // Client Center files stay visible; a separate Client Center password is required for every file request.
  document.querySelectorAll('a[data-client-file]').forEach(link=>link.addEventListener('click',async event=>{
   event.preventDefault();
   const fileName=link.dataset.clientFile;
-  const password=prompt('Enter the Workstation password to access this file:');
+  const password=prompt('Enter the Client Center download password:');
   if(password===null)return;
   if(!password){alert('Please enter the password.');return;}
   const original=link.innerHTML;
