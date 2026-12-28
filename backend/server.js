@@ -1250,6 +1250,12 @@ function withPublicAuditWriteLock(work) {
   publicAuditWriteQueue = current.then(() => undefined, () => undefined);
   return current;
 }
+function mergeRecordsById(incoming, existing, keepExisting = () => false) {
+  const next = Array.isArray(incoming) ? incoming : [];
+  const old = Array.isArray(existing) ? existing : [];
+  const ids = new Set(next.map(item => item?.id).filter(Boolean));
+  return [...next, ...old.filter(item => item?.id && !ids.has(item.id) && keepExisting(item))];
+}
 
 function normalizePublicAuditWebsite(value) {
   try {
@@ -1428,7 +1434,7 @@ app.post("/api/public/audit-lead", publicAuditLimiter, async (req, res) => {
         createdAt: now,
         read: false
       });
-      data.suite.notifications = data.suite.notifications.slice(0, 100);
+      data.suite.notifications = data.suite.notifications.slice(0, 500);
 
       if (file) {
         try {
@@ -1571,11 +1577,21 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
     if (payload.length > 500000) {
       return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
     }
+    await withPublicAuditWriteLock(async () => {
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
     if (file) {
       const existingResponse = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
       const existingData = readDriveJson(existingResponse);
+      const existingAuditLeads = existingData.leads.filter(lead => lead.source === "Public Website Audit Form" || lead.sourceName === "Public Website Audit Form" || lead.leadType === "public-audit");
+      const auditLeadIds = new Set(existingAuditLeads.map(lead => lead.id));
+      const existingAuditTasks = existingData.tasks.filter(task => auditLeadIds.has(task.leadId) || (Array.isArray(task.tags) && task.tags.includes("public-audit")));
+      data.leads = mergeRecordsById(data.leads, existingAuditLeads);
+      data.tasks = mergeRecordsById(data.tasks, existingAuditTasks);
+      data.suite = data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {};
+      const incomingNotifications = Array.isArray(data.suite.notifications) ? data.suite.notifications : [];
+      const existingNotifications = Array.isArray(existingData.suite?.notifications) ? existingData.suite.notifications : [];
+      data.suite.notifications = mergeRecordsById(incomingNotifications, existingNotifications, item => true).slice(0, 500);
       const existingClients = new Map(existingData.clients.map(client => [client.id, client]));
       data.suite = data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {};
       const oldSuite = existingData.suite && typeof existingData.suite === "object" ? existingData.suite : {};
@@ -1619,6 +1635,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       });
     }
     res.json({ ok: true, updatedAt: new Date().toISOString() });
+    });
   } catch (error) {
     console.error("Workstation data save failed:", error.message);
     res.status(502).json({ error: "Could not save workstation data to Google Drive. Check the Google Drive connection." });
