@@ -79,17 +79,16 @@ export function registerAdvancedWorkstationRoutes(app, deps) {
       const contractBody = templateText.replace(/\{\{client_name\}\}/g, clientName)
         .replace(/\{\{service\}\}/g, service).replace(/\{\{date\}\}/g, dateOnly(now));
       const contract = {
-        id: id(), clientId, clientName, title: clean(template?.name || "Service Agreement", 180),
+        id: id(), clientId, clientName, client: clientName, title: clean(template?.name || "Service Agreement", 180),
         type: "Contract", status: "Draft", body: contractBody, currency: client.profile.currency,
         amount: Number(lead.proposedAmount || lead.amount || 0) || 0, createdAt: now,
         locked: false, signature: null
       };
       const invoice = {
-        id: id(), clientId, clientName, email, title: "Initial invoice · " + service,
+        id: id(), clientId, clientName, client: clientName, email, title: "Initial invoice · " + service,
         number: "RZ-" + now.slice(0,10).replace(/-/g,"") + "-" + crypto.randomBytes(2).toString("hex").toUpperCase(),
         currency: client.profile.currency, amount: Number(lead.proposedAmount || lead.amount || 0) || 0,
-        amountPHP: null, exchangeRate: null, status: "Draft", issueDate: dateOnly(now),
-        dueDate: "", paymentLinks: {}, createdAt: now, source: "client-onboarding"
+        amountPHP: null, exchangeRate: null, status: "Draft", issueDate: dateOnly(now), created: dateOnly(now), dueDate: "", due: "", paymentLinks: {}, createdAt: now, source: "client-onboarding"
       };
       data.clients.unshift(client);
       arr(data.suite, "contracts").unshift(contract);
