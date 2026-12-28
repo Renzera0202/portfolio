@@ -9,6 +9,7 @@ import "dotenv/config";
 import crypto from "node:crypto";
 import { discoverJobLeads, getJobSourceDirectory, isTrustedJobPostingUrl } from "./job-lead-automation.js";
 import clientCenterFiles from "./client-center-files.js";
+import { isValidIsoDate, isValidIsoMonth } from "./date-validation.js";
 
 const app = express();
 app.set("trust proxy", 1); // Render runs this service behind one trusted proxy.
@@ -927,7 +928,7 @@ app.get(
     try {
       const month = String(req.query.month || "");
 
-      if (!/^\d{4}-\d{2}$/.test(month)) {
+      if (!isValidIsoMonth(month)) {
         return res.status(400).json({
           error: "Choose a valid calendar month."
         });
@@ -994,7 +995,7 @@ app.post(
 
       if (
         typeof date !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        !isValidIsoDate(date) ||
         typeof title !== "string" ||
         !title.trim() ||
         title.length > 120
@@ -1438,7 +1439,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
 app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
   try {
     const month = String(req.query.month || "");
-    if (!/^\\d{4}-\\d{2}$/.test(month)) return res.status(400).json({ error: "Choose a valid calendar month." });
+    if (!isValidIsoMonth(month)) return res.status(400).json({ error: "Choose a valid calendar month." });
     const [year, mon] = month.split("-").map(Number);
     const start = new Date(Date.UTC(year, mon - 1, 1));
     const end = new Date(Date.UTC(year, mon, 1));
@@ -1461,7 +1462,7 @@ app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
 app.post("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
   try {
     const { date, title } = req.body || {};
-    if (typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+    if (!isValidIsoDate(date) ||
         typeof title !== "string" || !title.trim() || title.length > 120) {
       return res.status(400).json({ error: "Enter a valid date and event title (maximum 120 characters)." });
     }
@@ -1519,7 +1520,7 @@ app.post("/api/workstation/automation/scheduled", apiLimiter, async (req, res) =
     let created = 0;
     for (const lead of data.leads) {
       if (data.tasks.length >= 500) break;
-      if (!lead.follow || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(lead.follow)) || lead.follow > today || ["Client", "Lost"].includes(lead.status)) continue;
+      if (!isValidIsoDate(lead.follow) || lead.follow > today || ["Client", "Lost"].includes(lead.status)) continue;
       const marker = "lead-followup:" + String(lead.id || lead.name) + ":" + lead.follow;
       if (data.tasks.some(task => task.automationKey === marker)) continue;
       data.tasks.unshift({
@@ -1568,7 +1569,10 @@ app.post("/api/client-center/download", clientDownloadLimiter, (req, res) => {
     return res.status(400).json({ error: "Invalid file request." });
   }
 
-  const configuredPassword = requireEnv("OWNER_PASSWORD");
+  const configuredPassword = process.env.CLIENT_CENTER_PASSWORD || "";
+  if (!configuredPassword) {
+    return res.status(503).json({ error: "Client Center downloads are not configured. Add CLIENT_CENTER_PASSWORD in Render Environment." });
+  }
   const submitted = Buffer.from(password, "utf8");
   const expected = Buffer.from(configuredPassword, "utf8");
   const valid = submitted.length === expected.length &&
