@@ -34,6 +34,7 @@
     const stored=localStorage.getItem("renzera-workstation-theme");
     if(stored==="dark")document.documentElement.dataset.wsTheme="dark";
     else document.documentElement.dataset.wsTheme="light";
+    $("ws-theme-toggle").textContent=stored==="dark"?"☀":"◐";
   }
   function toggleTheme(){
     const next=document.documentElement.dataset.wsTheme==="dark"?"light":"dark";
@@ -50,7 +51,7 @@
     add("applications",d.applications,x=>x.company||x.role,x=>[x.role,x.status].filter(Boolean).join(" · "));
     add("clients",d.clients,x=>x.name,x=>[x.email,x.project,x.service].filter(Boolean).join(" · "));
     add("notes",d.notes,x=>x.title,x=>x.body||"Note");
-    add("finance",d.invoices,x=>x.client,x=>["Invoice",x.number,x.status].filter(Boolean).join(" · "));
+    add("finance",d.suite?.invoices,x=>x.client,x=>["Invoice",x.number,x.status].filter(Boolean).join(" · "));
     root.innerHTML=rows.slice(0,12).map(x=>'<button class="ws-search-result" data-search-kind="'+escapeHtml(x.kind)+'">'+escapeHtml(x.title)+'<small>'+escapeHtml(x.sub)+'</small></button>').join("")||'<div class="ws-dashboard-empty">No matching records found.</div>';
     root.hidden=false;
   }
@@ -91,6 +92,8 @@
       wrappedSave.__wsRefreshWrapped=true;window.RW.save=wrappedSave;
     }
     document.querySelectorAll(".ws-nav .tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".ws-bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.mobileNav===(b.dataset.wskey==="dashboard"?"overview":b.dataset.wskey==="more-tasks"?"tasks":b.dataset.wskey==="work-leads"?"leads":"")));}));
+    const syncStatus=$("sync-status");
+    if(syncStatus)new MutationObserver(render).observe(syncStatus,{childList:true,characterData:true,subtree:true});
     window.addEventListener("focus",render);
   }
   document.addEventListener("DOMContentLoaded",init);
