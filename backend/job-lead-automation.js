@@ -41,6 +41,23 @@ function unwrapSearchUrl(value){
   return current;
  }catch{return String(value||"");}
 }
+function unwrapSearchUrl(value){
+ try{
+  let current=String(value||"");
+  for(let i=0;i<2;i++){
+   const u=new URL(current);
+   if(!/(^|\.)bing\.com$/i.test(u.hostname))return current;
+   const wrapped=u.searchParams.get("u")||u.searchParams.get("url");
+   if(!wrapped)return current;
+   let decoded=wrapped;
+   if(/^a1/i.test(decoded))decoded=decoded.slice(2);
+   try{const candidate=Buffer.from(decoded,"base64url").toString("utf8");if(/^https?:\/\//i.test(candidate))decoded=candidate;}catch{}
+   if(decoded===current||!/^https?:\/\//i.test(decoded))return current;
+   current=decoded;
+  }
+  return current;
+ }catch{return String(value||"");}
+}
 function directPosting(source,value){try{const u=new URL(unwrapSearchUrl(value)),host=u.hostname.toLowerCase(),aliases=source.host==="onlinejobs.ph"?["www.onlinejobs.ph","v2.onlinejobs.ph"]:["www."+source.host];return u.protocol==="https:"&&(host===source.host||aliases.includes(host))&&source.accepts(u);}catch{return false;}}
 async function searchSource(source){
  const searchTerms=["virtual assistant","administrative assistant","data entry","office assistant","customer support","appointment setter"];
@@ -51,16 +68,18 @@ async function searchSource(source){
   const response=await fetch(url,{signal:controller.signal,headers:{Accept:"application/rss+xml, application/xml, text/xml","User-Agent":"Mozilla/5.0 (compatible; RenzeraWorkstation/1.0)"}});
   if(!response.ok)throw Error("Search feed HTTP "+response.status);
   const xml=await response.text();
-  if(!/<item\b/i.test(xml))return {source:source.name,ok:true,found:0,leads:[]};
-  const leads=[];
-  for(const match of xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)){
-   const item=match[0],title=tag(item,"title"),link=tag(item,"link"),description=tag(item,"description"),published=tag(item,"pubDate"),stamp=Date.parse(published),hay=(title+" "+description).toLowerCase();
-   if(!title||!directPosting(source,link)||!TERMS.some(term=>hay.includes(term))||BLOCKED.some(term=>hay.includes(term)))continue;
-   if(!Number.isFinite(stamp)||stamp>Date.now()+86400000||Date.now()-stamp>45*86400000)continue;
+  const matches=[...xml.matchAll(/<item\b[\s\S]*?<\/item>/gi)];
+  if(!matches.length)return {source:source.name,ok:true,found:0,feedItems:0,rejected:{url:0,terms:0,date:0},leads:[]};
+  const leads=[],rejected={url:0,terms:0,date:0};
+  for(const match of matches){
+   const item=match[0],title=tag(item,"title"),rawLink=tag(item,"link")||tag(item,"guid"),link=unwrapSearchUrl(rawLink),description=tag(item,"description"),published=tag(item,"pubDate"),stamp=Date.parse(published),hay=(title+" "+description).toLowerCase();
+   if(!title||!directPosting(source,link)){rejected.url++;continue;}
+   if(!TERMS.some(term=>hay.includes(term))||BLOCKED.some(term=>hay.includes(term))){rejected.terms++;continue;}
+   if(!Number.isFinite(stamp)||stamp>Date.now()+86400000||Date.now()-stamp>45*86400000){rejected.date++;continue;}
    const company=tag(item,"source");
    leads.push({name:title,position:title,company:company||"",sourceUrl:link,sourceName:source.name,location:"Philippines",workSetup:/remote|work from home|wfh|home-based/i.test(hay)?"Remote":"Not specified",salary:"",deadline:"",postedDate:new Date(stamp).toISOString().slice(0,10),qualifications:"",fitNotes:"Found in a recent search result on "+source.name+". Open the original posting to confirm it is still active and review qualifications."});
   }
-  return {source:source.name,ok:true,found:leads.length,feedItems,rejected,leads};
+  return {source:source.name,ok:true,found:leads.length,feedItems:matches.length,rejected,leads};
  }finally{clearTimeout(timer);}
 }
 export function isTrustedJobPostingUrl(value){return SOURCES.some(source=>directPosting(source,value));}
