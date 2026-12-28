@@ -9,6 +9,7 @@ import "dotenv/config";
 import crypto from "node:crypto";
 import { discoverJobLeads, getJobSourceDirectory, isTrustedJobPostingUrl } from "./job-lead-automation.js";
 import clientCenterFiles from "./client-center-files.js";
+import { registerAdvancedWorkstationRoutes } from "./advanced-workstation.js";
 import { isValidIsoDate, isValidIsoMonth } from "./date-validation.js";
 
 const app = express();
@@ -1574,12 +1575,13 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
     if (file) {
       const existingResponse = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
       const existingData = readDriveJson(existingResponse);
-      const existingHashes = new Map(existingData.clients.map(client => [client.id, client.portal?.passwordHash]).filter(([, hash]) => Boolean(hash)));
+      const existingClients = new Map(existingData.clients.map(client => [client.id, client]));
       for (const client of data.clients) {
-        const preservedHash = existingHashes.get(client.id);
-        if (preservedHash) {
-          client.portal = client.portal && typeof client.portal === "object" ? client.portal : {};
-          client.portal.passwordHash = preservedHash;
+        const stored = existingClients.get(client.id);
+        if (stored?.portal) {
+          client.portal = { ...stored.portal, ...(client.portal && typeof client.portal === "object" ? client.portal : {}) };
+          if (stored.portal.passwordHash) client.portal.passwordHash = stored.portal.passwordHash;
+          if (stored.portal.inviteTokenHash && !client.portal.inviteTokenHash) client.portal.inviteTokenHash = stored.portal.inviteTokenHash;
         }
       }
       try { await ensureDailyDriveBackup(drive, file); } catch (backupError) { console.warn("Daily Workstation backup skipped; continuing the data save:", backupError.message); }
@@ -2049,6 +2051,8 @@ app.post("/api/client-center/download", clientDownloadLimiter, (req, res) => {
   });
   return res.send(file);
 });
+
+registerAdvancedWorkstationRoutes(app, { apiLimiter, auth, googleAuth, workstationDriveFile, readDriveJson, saveDriveJson, hashClientPassword, ensureDailyDriveBackup });
 
 // ============================================
 // NOT FOUND
