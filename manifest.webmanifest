@@ -1,0 +1,14 @@
+{
+  "id": "./workstation.html",
+  "name": "Renzera Workstation",
+  "short_name": "Renzera",
+  "description": "Private VA work command center",
+  "start_url": "./workstation.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F0F5FE",
+  "theme_color": "#2563EB",
+  "icons": [
+    { "src": "./assets/workstation-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

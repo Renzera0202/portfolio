@@ -5,7 +5,7 @@
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
   const nav = (key) => {
-    const aliases={overview:"dashboard",leads:"work-leads",tasks:"more-tasks",notes:"more-notes",calendar:"more-calendar",applications:"more-applications",clients:"clients",today:"more-today",planner:"more-planner",schedule:"more-schedule",finance:"more-finance",writing:"more-writing",toolbox:"more-toolbox"};
+    const aliases={overview:"dashboard",leads:"work-leads",tasks:"more-tasks",notes:"more-notes",calendar:"more-calendar",applications:"more-applications",clients:"clients",today:"more-today",planner:"more-planner",schedule:"more-schedule",finance:"more-finance",writing:"more-writing",toolbox:"more-toolbox",growth:"more-growth",trash:"more-trash"};
     const btn=document.querySelector('.ws-nav .tab[data-wskey="'+(aliases[key]||"more-"+key)+'"]');
     if(btn){btn.click();return;}
     if(window.RW?.tab) window.RW.tab(key);
@@ -51,6 +51,9 @@
     add("applications",d.applications,x=>x.company||x.role,x=>[x.role,x.status].filter(Boolean).join(" · "));
     add("clients",d.clients,x=>x.name,x=>[x.email,x.project,x.service].filter(Boolean).join(" · "));
     add("notes",d.notes,x=>x.title,x=>x.body||"Note");
+    add("growth",d.suite?.testimonials,x=>x.client,x=>x.quote||"Testimonial");
+    add("growth",d.suite?.certificates,x=>x.title,x=>x.provider||"Certificate");
+    add("growth",d.suite?.training,x=>x.title,x=>[x.provider,x.status].filter(Boolean).join(" · "));
     add("finance",d.suite?.invoices,x=>x.client,x=>["Invoice",x.number,x.status].filter(Boolean).join(" · "));
     root.innerHTML=rows.slice(0,12).map(x=>'<button class="ws-search-result" data-search-kind="'+escapeHtml(x.kind)+'">'+escapeHtml(x.title)+'<small>'+escapeHtml(x.sub)+'</small></button>').join("")||'<div class="ws-dashboard-empty">No matching records found.</div>';
     root.hidden=false;
