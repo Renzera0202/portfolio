@@ -48,6 +48,7 @@
     const add=(kind,arr,label,detail)=>{(Array.isArray(arr)?arr:[]).forEach(x=>{const title=label(x),sub=detail(x);if((title+" "+sub).toLowerCase().includes(q))rows.push({kind,title,sub});});};
     add("tasks",d.tasks,x=>x.title,x=>x.description||x.status||"Task");
     add("leads",d.leads,x=>x.company||x.name,x=>[x.name,x.email,x.position,x.status].filter(Boolean).join(" · "));
+    add("business-reviews",(d.leads||[]).filter(x=>x.source==="Public Website Audit Form"||x.sourceName==="Public Website Audit Form"),x=>x.company||x.name,x=>["Business review request",x.email,x.website,x.businessType,x.auditStatus||"New"].filter(Boolean).join(" · "));
     add("applications",d.applications,x=>x.company||x.role,x=>[x.role,x.status].filter(Boolean).join(" · "));
     add("clients",d.clients,x=>x.name,x=>[x.email,x.project,x.service].filter(Boolean).join(" · "));
     add("notes",d.notes,x=>x.title,x=>x.body||"Note");
