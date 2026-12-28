@@ -6,12 +6,15 @@ This work is isolated on `workstation/all-phases-upgrade`, created from the insp
 ## Existing capabilities found in the code audit
 - Owner login and owner-protected Workstation APIs.
 - Google Drive JSON storage for tasks, leads, notes, applications, clients, transactions, time entries and suite data.
-- Work Leads / Website Leads CRM, lead import, duplicate checks and Indeed Philippines feed discovery.
+- Work Leads / Website Leads CRM, lead import and duplicate checks; job discovery now searches multiple approved Philippine job sources rather than depending on the blocked Indeed RSS feed.
 - Task board, notes, calendar, applications, clients, income, time tracking, daily checklist, recurring task templates, reminders, goals, client onboarding, finance, sales/application tracker, writing studio and browser tools.
 - Google Calendar integration and password-protected Client Center downloads.
 
 ## Additive work in this branch
 - Adds an Automation Center tab without replacing existing tabs.
+- Replaces the blocked Indeed-only job discovery with multi-source search across JobStreet, OnlineJobs.ph, Kalibrr, Bossjob, Mynimo, PhilJobNet, Indeed PH, Foundit PH, Jora, LinkedIn Jobs and the official CSC Government Job Portal. Only recent, role-relevant results with direct HTTPS links on approved source domains can be imported.
+- Adds direct links to the official CSC Job Portal, DOLE PhilJobNet and DOLE PESO directory for government vacancies. Search roles include administrative officer/assistant, administrative aide, clerk, office staff, data encoder, records and other office-support work.
+- Shows per-source search status and leaves unavailable employer contact details blank.
 - Adds opt-in follow-up task generation with idempotency keys.
 - Adds browser notifications for due tasks when permission is already granted.
 - Adds manual daily briefing, activity log, validated JSON backup restore with confirmation, and CSV exports.
