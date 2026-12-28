@@ -12,7 +12,8 @@ const SOURCES = [
   { name:"Indeed Philippines", host:"ph.indeed.com", url:"https://ph.indeed.com/jobs?q=administrative+assistant&l=Philippines", accepts:u=>/\/(viewjob|rc\/clk)/i.test(u.pathname) },
   { name:"Foundit Philippines", host:"foundit.com.ph", url:"https://www.foundit.com.ph/search/administrative-jobs", accepts:u=>/\/job\//i.test(u.pathname) },
   { name:"Jora Philippines", host:"ph.jora.com", url:"https://ph.jora.com/jobs-in-Philippines", accepts:u=>/\/job\//i.test(u.pathname) },
-  { name:"LinkedIn Jobs", host:"www.linkedin.com", url:"https://www.linkedin.com/jobs/search/?keywords=administrative%20assistant&location=Philippines", accepts:u=>/\/jobs\/view\//i.test(u.pathname) }
+  { name:"LinkedIn Jobs", host:"www.linkedin.com", url:"https://www.linkedin.com/jobs/search/?keywords=administrative%20assistant&location=Philippines", accepts:u=>/\/jobs\/view\//i.test(u.pathname) },
+  { name:"CSC Government Job Portal", host:"csc.gov.ph", url:"https://csc.gov.ph/career/index.php", accepts:u=>/\/career\//i.test(u.pathname)&&(u.searchParams.has("id")||u.searchParams.has("vacancy")||/\/(job|vacancy|posting)\//i.test(u.pathname)) }
 ];
 export const GOVERNMENT_JOB_SOURCES = [
   {name:"Civil Service Commission — official government vacancies",url:"https://csc.gov.ph/career/index.php"},
