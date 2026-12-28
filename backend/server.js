@@ -1489,6 +1489,62 @@ app.delete("/api/workstation/calendar/:id", apiLimiter, auth, async (req, res) =
 });
 
 // ============================================
+// SCHEDULED WORKSTATION AUTOMATION (GitHub Actions)
+// Requires WORKSTATION_SCHEDULER_SECRET in Render.
+// ============================================
+app.post("/api/workstation/automation/scheduled", apiLimiter, async (req, res) => {
+  const configured = process.env.WORKSTATION_SCHEDULER_SECRET || "";
+  const supplied = String(req.headers["x-workstation-scheduler"] || "");
+  if (!configured) return res.status(503).json({ error: "Scheduled automation is not configured." });
+  const a = Buffer.from(supplied, "utf8"), b = Buffer.from(configured, "utf8");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ error: "Unauthorized scheduler." });
+  }
+  try {
+    const authClient = await googleAuth();
+    const { drive, file } = await workstationDriveFile(authClient);
+    if (!file) return res.json({ ok: true, created: 0, reason: "No Workstation data file exists yet." });
+    const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
+    const data = JSON.parse(response.data || "{}");
+    data.tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    data.leads = Array.isArray(data.leads) ? data.leads : [];
+    data.suite = data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {};
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const automation = data.suite.automation && typeof data.suite.automation === "object" ? data.suite.automation : {};
+    const rules = automation.rules && typeof automation.rules === "object" ? automation.rules : {};
+    if (rules.followupTasks === false) return res.json({ ok: true, created: 0, reason: "Follow-up task automation is disabled." });
+    let created = 0;
+    for (const lead of data.leads) {
+      if (!lead.follow || lead.follow > today || ["Client", "Lost"].includes(lead.status)) continue;
+      const marker = "lead-followup:" + String(lead.id || lead.name) + ":" + lead.follow;
+      if (data.tasks.some(task => task.automationKey === marker)) continue;
+      data.tasks.unshift({
+        id: crypto.randomUUID(),
+        title: "Follow up: " + String(lead.name || "Lead").slice(0, 180),
+        description: "Automated reminder for " + String(lead.company || "").slice(0, 180) + " · Review the lead record before contacting.",
+        status: "To Do",
+        due: today,
+        priority: "Normal",
+        automationKey: marker,
+        createdAt: new Date().toISOString()
+      });
+      created++;
+    }
+    automation.history = Array.isArray(automation.history) ? automation.history : [];
+    automation.history.unshift({ id: crypto.randomUUID(), at: new Date().toISOString(), action: "Scheduled automation", detail: created + " follow-up tasks created for " + today + "." });
+    automation.history = automation.history.slice(0, 50);
+    data.suite.automation = automation;
+    const payload = JSON.stringify({ ...data, updatedAt: new Date().toISOString() });
+    if (payload.length > 500000) return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
+    await drive.files.update({ fileId: file.id, media: { mimeType: "application/json", body: payload }, fields: "id,name" });
+    return res.json({ ok: true, created, date: today });
+  } catch (error) {
+    console.error("Scheduled Workstation automation failed:", error.message);
+    return res.status(502).json({ error: "Scheduled automation could not update Google Drive." });
+  }
+});
+
+// ============================================
 // PASSWORD-PROTECTED CLIENT CENTER DOWNLOADS
 // ============================================
 
