@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f4f6fc">
 <title>Renzera Workstation | Private</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4f6fc;--paper:#fff;--ink:#19243d;--muted:#7d879b;--line:#e7eaf2;--blue:#a9c4f5;--lav:#c9c4f4;--orange:#f0a16b;--green:#80bea5;--shadow:0 14px 40px #28395d12}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0,#e8e9ff 0,transparent 32%),radial-gradient(circle at 0 20%,#e4efff 0,transparent 30%),var(--bg);color:var(--ink);font:14px/1.5 "DM Sans",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}
@@ -125,6 +125,7 @@ header{background:#FFFFFF!important;border-bottom:1px solid #E5E7EB!important;bo
 }
 
 </style>
+<link rel="stylesheet" href="workstation-design.css">
 </head>
 <body>
 <header><div class="brand"><div class="brandmark">R</div><div>Renzera Workstation<small>Private workspace</small></div></div><div class="header-actions"><a class="btn soft" href="./">← Portfolio</a><button class="btn danger hidden" id="logout">Sign out</button></div></header>
@@ -169,5 +170,5 @@ header{background:#FFFFFF!important;border-bottom:1px solid #E5E7EB!important;bo
 <section class="tabpage hidden" id="page-notes"><div class="panel"><div class="panel-head"><div><h2>Notes & Ideas</h2><p>Quick notes, meeting notes, and client details.</p></div><button class="btn primary" id="add-note">＋ New note</button></div><div class="notes-grid" id="notes-grid"></div></div></section>
 <section class="tabpage hidden" id="page-calendar"><div class="panel"><div class="panel-head"><div><h2>Calendar Management</h2><p>View and add events to your Google Calendar.</p></div><a class="btn soft" href="https://calendar.google.com/" target="_blank" rel="noopener">Open Google Calendar ↗</a></div><div id="calendar-connect" class="empty hidden">Connect your authorized Google account from the Calendar widget on your main portfolio, then return here. <a href="./">Open portfolio</a>.</div><div class="calendar-layout"><div><label class="hint">Choose month</label><input class="field" type="month" id="calendar-month"></div><div><label class="hint">Add event</label><form id="event-form" class="formrow"><input class="field" id="event-title" placeholder="Meeting / reminder title" required><input class="field" type="date" id="event-date" required><button class="btn primary" type="submit">Add event</button></form></div></div><div class="calendar-list" id="events-list" style="margin-top:16px"></div><p class="hint" id="calendar-status">Google Calendar sync status will appear here.</p></div></section>
 </section></main>
-<script src="workstation.js"></script><script src="workstation-leads.js"></script><script src="workstation-extra.js"></script><script src="workstation-time.js"></script><script src="workstation-suite.js"></script><script src="workstation-crm.js"></script><script src="workstation-automation.js"></script>
+<script src="workstation.js"></script><script src="workstation-leads.js"></script><script src="workstation-extra.js"></script><script src="workstation-time.js"></script><script src="workstation-suite.js"></script><script src="workstation-crm.js"></script><script src="workstation-automation.js"></script><script src="workstation-design.js"></script>
 </body></html>
