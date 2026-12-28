@@ -1,32 +1,35 @@
-name: Workstation Daily Automation
+name: Renzera Workstation Daily Automation
 
 on:
   schedule:
-    # 00:00 Asia/Manila (16:00 UTC)
-    - cron: "0 16 * * *"
+    # 06:00 Asia/Manila (UTC+8)
+    - cron: "0 22 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: workstation-daily-automation
+  cancel-in-progress: false
+
 jobs:
-  run:
+  run-daily-automation:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Check scheduler secret
+      - name: Run scheduled Workstation follow-ups
         env:
           SCHEDULER_SECRET: ${{ secrets.WORKSTATION_SCHEDULER_SECRET }}
         run: |
           if [ -z "$SCHEDULER_SECRET" ]; then
-            echo "::error::Add WORKSTATION_SCHEDULER_SECRET to GitHub Actions secrets and the same value to Render."
-            exit 1
+            echo "::warning::WORKSTATION_SCHEDULER_SECRET is not configured. Add the same secret in GitHub Actions and Render to enable daily automation."
+            exit 0
           fi
-      - name: Run Workstation automation
-        env:
-          SCHEDULER_SECRET: ${{ secrets.WORKSTATION_SCHEDULER_SECRET }}
-        run: |
+
           curl --fail-with-body --silent --show-error \
+            --retry 2 --retry-delay 5 --max-time 90 \
             -X POST "https://portfolio-8d8g.onrender.com/api/workstation/automation/scheduled" \
-            -H "X-Workstation-Scheduler: $SCHEDULER_SECRET" \
+            -H "x-workstation-scheduler: $SCHEDULER_SECRET" \
             -H "Content-Type: application/json" \
-            --data '{}'
+            -d '{}'
