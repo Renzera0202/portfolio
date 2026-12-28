@@ -60,7 +60,7 @@ const expiry=clients.filter(c=>c.profile?.contractExpiry&&c.profile.contractExpi
 r.innerHTML='<div class="suite-grid">'+
 card("Client profiles","Contact, service scope, rate, timezone, contract and working notes.",'<div class="suite-row"><select class="field" id="client-select">'+clients.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join("")+'</select><button class="btn soft" id="client-access-open">Tools & Access Directory</button></div>'+
 '<div class="suite-row">'+input("client-contact","Contact person")+'<input class="field" id="client-start" type="date" aria-label="Start date"></div>'+
-'<div class="suite-row">'+input("client-scope","Scope / service")+input("client-rate","Hourly rate","number")+'<select class="field" id="client-currency"><option>PHP</option><option>USD</option></select></div>'+
+'<div class="suite-row">'+input("client-scope","Scope / service")+input("client-rate","Hourly rate","number")+'<select class="field" id="client-currency"><option>PHP</option><option>USD</option><option>AUD</option><option>GBP</option><option>EUR</option></select></div>'+
 '<div class="suite-row">'+input("client-timezone","Client timezone (e.g. America/New_York)")+'<input class="field" id="client-contract" type="date" aria-label="Contract expiry"></div>'+
 '<div class="suite-row">'+input("client-retainer","Monthly retainer hours","number")+input("client-link","Client / contract link")+'</div>'+
 '<textarea class="field" id="client-notes" rows="3" placeholder="Client notes and preferences"></textarea>'+btn("client-profile-save","Save profile")+
