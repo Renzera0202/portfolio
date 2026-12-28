@@ -164,6 +164,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
 .faq-list{display:grid;gap:9px}.faq-list details{padding:15px 17px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}.faq-list summary{position:relative;padding-right:24px;color:var(--ink);font:800 .82rem Manrope;cursor:pointer;list-style:none}.faq-list summary::-webkit-details-marker{display:none}.faq-list summary:after{content:'+';position:absolute;right:0;color:#c7814c;font:800 1.2rem Manrope}.faq-list details[open] summary:after{content:'−'}.faq-list details p{margin:10px 0 0;color:#737d8e;font-size:.76rem;line-height:1.7}
 @media(max-width:760px){.estimator-controls,.demo-lower{grid-template-columns:1fr}.demo-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.demo-dialog{padding:17px}.hero-clock{font-size:.64rem}}@media(max-width:440px){.estimator-results{grid-template-columns:1fr}.demo-kpi strong{font-size:1.05rem}}@media(prefers-reduced-motion:reduce){.availability-pulse{animation:none}}
 </style>
+<link rel="stylesheet" href="audit-lead.css">
 </head>
 <body>
 
@@ -438,6 +439,89 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
     </div><div class="faq-cta"><a class="contact-btn" href="#contact">Book a 15-Min Discovery Call</a><a class="contact-btn" href="viber://chat?number=%2B639922880302"><i class="fa-brands fa-viber"></i> Message on Viber</a></div>
   </section>
 
+  
+  <section class="audit-section reveal" id="free-audit">
+    <div class="audit-wrap">
+      <div class="audit-copy">
+        <span class="eyebrow">Complimentary business review</span>
+        <h2>Get Your Free 5-Minute Website &amp; Workflow Audit</h2>
+        <p>Find practical ways to improve your website, simplify daily workflows, and make it easier for customers to reach your business. Share a few details and I'll review your request.</p>
+        <ul class="audit-points">
+          <li><i class="fa-solid fa-circle-check"></i> Quick website usability review</li>
+          <li><i class="fa-solid fa-circle-check"></i> Workflow bottleneck check</li>
+          <li><i class="fa-solid fa-circle-check"></i> Actionable improvement suggestions</li>
+          <li><i class="fa-solid fa-circle-check"></i> No obligation to purchase</li>
+        </ul>
+      </div>
+      <form class="audit-form" id="auditLeadForm">
+        <div class="audit-fields">
+          <label>Full name *
+            <input name="name" required minlength="2" maxlength="120" autocomplete="name" placeholder="Your name">
+          </label>
+          <label>Business email *
+            <input name="email" type="email" required maxlength="180" autocomplete="email" placeholder="you@business.com">
+          </label>
+          <label class="audit-wide">Business website URL *
+            <input name="website" type="url" required maxlength="2048" placeholder="https://yourbusiness.com">
+          </label>
+          <label>Service needed *
+            <select name="serviceNeeded" required>
+              <option value="">Choose a service</option>
+              <option>New Business Website</option>
+              <option>Website Redesign</option>
+              <option>Landing Page</option>
+              <option>Workflow Automation</option>
+              <option>Virtual Assistant Support</option>
+              <option>Website + Workflow Setup</option>
+              <option>Not Sure Yet</option>
+            </select>
+          </label>
+          <label>Your timezone *
+            <input id="auditTimezone" name="timezone" required maxlength="80" placeholder="Detecting timezone…" autocomplete="off">
+          </label>
+          <label class="audit-wide">What's your biggest business bottleneck? *
+            <textarea name="bottleneck" required minlength="5" maxlength="1500" rows="4" placeholder="Tell me what's slowing down your business or team…"></textarea>
+          </label>
+        </div>
+        <label class="audit-consent">
+          <input type="checkbox" name="consent" required>
+          <span>I agree to be contacted about this audit request.</span>
+        </label>
+        <div class="audit-trap" aria-hidden="true">
+          <label>Leave this field empty<input name="websiteConfirm" tabindex="-1" autocomplete="off"></label>
+        </div>
+        <button class="audit-submit" id="auditSubmit" type="submit">Request My Free Audit →</button>
+        <p class="audit-message" id="auditMessage" role="status" aria-live="polite"></p>
+        <p class="audit-privacy">Your details are used only to respond to your inquiry.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="international-bar reveal" aria-labelledby="international-title">
+    <h2 id="international-title">Let's Connect Worldwide</h2>
+    <p>Have a project, question, or collaboration in mind? Choose your preferred channel.</p>
+    <div class="international-links">
+      <a href="https://wa.me/639922880302" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+      <a href="https://www.linkedin.com/search/results/people/?keywords=Robert%20Corpuz" target="_blank" rel="noopener"><i class="fa-brands fa-linkedin-in"></i> LinkedIn</a>
+      <a href="viber://chat?number=%2B639922880302"><i class="fa-brands fa-viber"></i> Viber</a>
+      <button class="book-call" id="auditBookCall" type="button"><i class="fa-regular fa-calendar-check"></i> Book a Discovery Call</button>
+    </div>
+  </section>
+
+  <div class="audit-booking-modal" id="auditBookingModal" aria-hidden="true">
+    <div class="audit-booking-dialog" role="dialog" aria-modal="true" aria-labelledby="auditBookingTitle">
+      <button class="audit-booking-close" id="auditBookingClose" type="button" aria-label="Close booking window">×</button>
+      <h2 id="auditBookingTitle">Book a Discovery Call</h2>
+      <p>Choose a convenient time and include your timezone so we can coordinate internationally.</p>
+      <iframe class="audit-booking-frame" id="auditBookingFrame" title="Cal.com discovery call booking" loading="lazy" hidden></iframe>
+      <div class="audit-booking-fallback" id="auditBookingFallback">
+        <strong>Online booking is being configured.</strong>
+        <p>For now, request a time by email. Include your preferred date, time, and timezone.</p>
+        <a href="mailto:robertcorpuz0101@gmail.com?subject=Discovery%20Call%20Request&body=Hello%20Robert%2C%0A%0AI%20would%20like%20to%20book%20a%20discovery%20call.%0A%0APreferred%20date%3A%20%0APreferred%20time%3A%20%0ATimezone%3A%20%0A%0AThank%20you.">Request a discovery call by email →</a>
+      </div>
+    </div>
+  </div>
+
   <section class="section-block reveal" id="contact">
     <div class="contact-panel"><div><span class="eyebrow">Have a role in mind?</span><h2>Let's make work easier.</h2><p>I'm interested in Virtual Assistant, customer support, data entry, and administrative support opportunities.</p></div><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="contact-btn" href="#" data-client-file="book-discovery-call.html">Request a discovery call <i class="fa-solid fa-arrow-right"></i></a><a class="contact-btn" href="mailto:robertcorpuz0101@gmail.com">Email me <i class="fa-regular fa-envelope"></i></a></div></div>
     <div class="social" style="justify-content:center;margin-top:18px"><a href="https://www.facebook.com/rcorpuzva" target="_blank" rel="noopener" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a><a href="https://www.instagram.com/rencorpuz01" target="_blank" rel="noopener" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a><a href="viber://chat?number=%2B639922880302" aria-label="Viber"><i class="fa-brands fa-viber"></i></a></div>
@@ -603,5 +687,6 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
 
 })();
 </script>
+<script src="audit-lead.js" defer></script>
 </body>
 </html>
