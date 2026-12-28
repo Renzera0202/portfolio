@@ -1438,7 +1438,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
 app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
   try {
     const month = String(req.query.month || "");
-    if (!/^\\d{4}-\\d{2}$/.test(month)) return res.status(400).json({ error: "Choose a valid calendar month." });
+    if (!/^\d{4}-\d{2}$/.test(month)) return res.status(400).json({ error: "Choose a valid calendar month." });
     const [year, mon] = month.split("-").map(Number);
     const start = new Date(Date.UTC(year, mon - 1, 1));
     const end = new Date(Date.UTC(year, mon, 1));
@@ -1461,7 +1461,7 @@ app.get("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
 app.post("/api/workstation/calendar", apiLimiter, auth, async (req, res) => {
   try {
     const { date, title } = req.body || {};
-    if (typeof date !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date) ||
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
         typeof title !== "string" || !title.trim() || title.length > 120) {
       return res.status(400).json({ error: "Enter a valid date and event title (maximum 120 characters)." });
     }
@@ -1519,7 +1519,7 @@ app.post("/api/workstation/automation/scheduled", apiLimiter, async (req, res) =
     let created = 0;
     for (const lead of data.leads) {
       if (data.tasks.length >= 500) break;
-      if (!lead.follow || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(lead.follow)) || lead.follow > today || ["Client", "Lost"].includes(lead.status)) continue;
+      if (!lead.follow || !/^\d{4}-\d{2}-\d{2}$/.test(String(lead.follow)) || lead.follow > today || ["Client", "Lost"].includes(lead.status)) continue;
       const marker = "lead-followup:" + String(lead.id || lead.name) + ":" + lead.follow;
       if (data.tasks.some(task => task.automationKey === marker)) continue;
       data.tasks.unshift({
