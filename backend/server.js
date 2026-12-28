@@ -1311,7 +1311,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
     if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions") || !validArray("timeEntries")) {
       return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
-    const credentialLike = value => /(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)\s*[:=]/i.test(String(value || ""));
+    const credentialLike = value => /(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)/i.test(String(value || ""));
     if (data.clients.some(client => Array.isArray(client.profile?.accessMatrix) && client.profile.accessMatrix.some(entry => credentialLike(entry.note)))) {
       return res.status(400).json({ error: "Access Matrix notes cannot contain passwords, secrets, API keys, tokens or recovery codes." });
     }
