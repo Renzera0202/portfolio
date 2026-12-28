@@ -26,7 +26,9 @@ const clean=v=>String(v||"").replace(/<!\[CDATA\[|\]\]>/g," ").replace(/<script[
 function tag(xml,n){const m=xml.match(new RegExp("<"+n+"(?:\\s[^>]*)?>([\\s\\S]*?)<\\/"+n+">","i"));return m?clean(m[1]):"";}
 function directPosting(source,value){try{const u=new URL(value),host=u.hostname.toLowerCase(),aliases=source.host==="onlinejobs.ph"?["www.onlinejobs.ph","v2.onlinejobs.ph"]:["www."+source.host];return u.protocol==="https:"&&(host===source.host||aliases.includes(host))&&source.accepts(u);}catch{return false;}}
 async function searchSource(source){
- const q='site:'+source.host+' Philippines ("'+TERMS.join('" OR "')+'")';
+ // Keep the search expression short: very long OR expressions can be rejected or
+ // silently under-served by RSS search providers.
+ const q='site:'+source.host+' Philippines ("virtual assistant" OR "administrative assistant" OR "data entry" OR "office assistant")';
  const url="https://www.bing.com/search?format=rss&q="+encodeURIComponent(q);
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
  try{
