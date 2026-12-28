@@ -29,23 +29,6 @@ function unwrapSearchUrl(value){
   let current=String(value||"");
   for(let i=0;i<2;i++){
    const u=new URL(current);
-   if(!/(^|\\.)bing\\.com$/i.test(u.hostname))return current;
-   const wrapped=u.searchParams.get("u")||u.searchParams.get("url");
-   if(!wrapped)return current;
-   let decoded=wrapped;
-   if(/^a1/i.test(decoded))decoded=decoded.slice(2);
-   try{const candidate=Buffer.from(decoded,"base64url").toString("utf8");if(/^https?:\\/\\//i.test(candidate))decoded=candidate;}catch{}
-   if(decoded===current||!/^https?:\\/\\//i.test(decoded))return current;
-   current=decoded;
-  }
-  return current;
- }catch{return String(value||"");}
-}
-function unwrapSearchUrl(value){
- try{
-  let current=String(value||"");
-  for(let i=0;i<2;i++){
-   const u=new URL(current);
    if(!/(^|\.)bing\.com$/i.test(u.hostname))return current;
    const wrapped=u.searchParams.get("u")||u.searchParams.get("url");
    if(!wrapped)return current;
