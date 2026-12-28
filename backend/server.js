@@ -1311,7 +1311,7 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
     if (!validArray("tasks") || !validArray("leads") || !validArray("notes") || !validArray("applications") || !validArray("clients") || !validArray("transactions") || !validArray("timeEntries")) {
       return res.status(400).json({ error: "Each Workstation list must contain no more than 500 items." });
     }
-    const credentialLike = value => /(?:password|passcode|secret|api[\\s_-]?key|access[\\s_-]?token|refresh[\\s_-]?token|recovery code|one[- ]time code)\\s*[:=]/i.test(String(value || ""));
+    const credentialLike = value => /(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)\s*[:=]/i.test(String(value || ""));
     if (data.clients.some(client => (client.profile?.accessMatrix || []).some(entry => credentialLike(entry.note)))) {
       return res.status(400).json({ error: "Access Matrix notes cannot contain passwords, secrets, API keys, tokens or recovery codes." });
     }
@@ -1419,7 +1419,7 @@ app.post("/api/client/tasks", clientTaskLimiter, clientAuth, async (req, res) =>
     if (req.clientSession.mustChangePassword) return res.status(403).json({ error: "Change your temporary password before submitting a task." });
     const title = String(req.body?.title || "").trim(), description = String(req.body?.description || "").trim(), due = String(req.body?.due || "");
     if (!title || title.length > 180 || description.length > 3000 || (due && !isValidIsoDate(due))) return res.status(400).json({ error: "Enter a task title (180 characters max), details (3,000 characters max), and a valid optional due date." });
-    if (/(?:password|passcode|secret|api[\\s_-]?key|access[\\s_-]?token|refresh[\\s_-]?token|recovery code|one[- ]time code)\\s*[:=]/i.test(description)) return res.status(400).json({ error: "Do not submit passwords, API keys, tokens or recovery codes in task requests." });
+    if (/(?:password|passcode|secret|api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|recovery code|one[- ]time code)\s*[:=]/i.test(description)) return res.status(400).json({ error: "Do not submit passwords, API keys, tokens or recovery codes in task requests." });
     const authClient = await googleAuth(), { drive, file } = await workstationDriveFile(authClient);
     if (!file) return res.status(404).json({ error: "Workstation data is unavailable." });
     const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" }), data = readDriveJson(response);
@@ -1452,7 +1452,7 @@ app.post("/api/workstation/clients/provision", apiLimiter, auth, async (req, res
     const lead = data.leads.find(x => x.id === leadId);
     if (!lead) return res.status(404).json({ error: "Lead not found." });
     const email = String(lead.email || "").trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ error: "Add a valid public email to this lead before converting it to a client." });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Add a valid public email to this lead before converting it to a client." });
     if (data.clients.some(x => String(x.portal?.email || x.email || "").toLowerCase() === email)) return res.status(409).json({ error: "A client with this email already exists." });
     if (data.clients.length >= 500 || data.tasks.length + 5 > 500) return res.status(409).json({ error: "The client or task record limit has been reached." });
     const tempPassword = "Rz!" + crypto.randomBytes(15).toString("base64url");
