@@ -85,8 +85,11 @@
     makeTopbar();
     const render=()=>{renderDashboard();refreshNotifications();};
     render();
-    const observer=new MutationObserver(()=>{if(!$("ws-topbar"))makeTopbar();render();});
-    const app=$("app-view");if(app)observer.observe(app,{childList:true,subtree:true});
+    if(window.RW?.save&&!window.RW.save.__wsRefreshWrapped){
+      const originalSave=window.RW.save;
+      const wrappedSave=function(...args){const result=originalSave.apply(this,args);queueMicrotask(render);return result;};
+      wrappedSave.__wsRefreshWrapped=true;window.RW.save=wrappedSave;
+    }
     document.querySelectorAll(".ws-nav .tab").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".ws-bottom-nav button").forEach(x=>x.classList.toggle("active",x.dataset.mobileNav===(b.dataset.wskey==="dashboard"?"overview":b.dataset.wskey==="more-tasks"?"tasks":b.dataset.wskey==="work-leads"?"leads":"")));}));
     window.addEventListener("focus",render);
   }
