@@ -7,14 +7,14 @@ import jwt from "jsonwebtoken";
 import { google } from "googleapis";
 import "dotenv/config";
 import crypto from "node:crypto";
-import { discoverJobLeads } from "./job-lead-automation.js";
+import { discoverJobLeads, getJobSourceDirectory, isTrustedJobPostingUrl } from "./job-lead-automation.js";
 import clientCenterFiles from "./client-center-files.js";
 
 const app = express();
 app.set("trust proxy", 1); // Render runs this service behind one trusted proxy.
 app.disable("x-powered-by");
 app.use(helmet());
-app.use(express.json({ limit: "150kb" }));
+app.use(express.json({ limit: "600kb" }));
 
 const allowedOrigin = process.env.FRONTEND_ORIGIN;
 
@@ -1247,8 +1247,8 @@ app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
       jobLeadAutomation: data.jobLeadAutomation && typeof data.jobLeadAutomation === "object" ? data.jobLeadAutomation : {},
       updatedAt: new Date().toISOString()
     });
-    if (payload.length > 120000) {
-      return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (payload.length > 500000) {
+      return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
     }
     const authClient = await googleAuth();
     const { drive, file } = await workstationDriveFile(authClient);
@@ -1282,15 +1282,8 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       const name = value("name", 180) || value("role", 180);
       const company = value("company", 180) || value("employer", 180);
       const sourceUrl = value("sourceUrl", 2000) || value("url", 2000);
-      if (!name || !company) return null;
-      let safeUrl = "";
-      if (sourceUrl) {
-        try {
-          const parsed = new URL(sourceUrl);
-          if (parsed.protocol !== "https:") return null;
-          safeUrl = parsed.toString();
-        } catch { return null; }
-      }
+      if (!name || !company || !sourceUrl || !isTrustedJobPostingUrl(sourceUrl)) return null;
+      const safeUrl = new URL(sourceUrl).toString();
       return {
         id: crypto.randomUUID(),
         name,
@@ -1306,12 +1299,12 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
         deadline: value("deadline", 80),
         qualifications: value("qualifications", 1200),
         fitNotes: value("fitNotes", 1200),
-        leadType: value("leadType", 80) || "Job lead",
+        leadType: "Job lead",
         dateAdded: new Date().toISOString()
       };
     }).filter(Boolean);
     if (!clean.length) {
-      return res.status(400).json({ error: "No valid leads. Each lead needs a name/role and company/employer; source URLs must use HTTPS." });
+      return res.status(400).json({ error: "No valid Work Leads. Each imported job needs a role, employer, and a direct HTTPS posting link from an approved Philippine job source." });
     }
 
     const authClient = await googleAuth();
@@ -1353,8 +1346,8 @@ app.post("/api/workstation/leads/import", apiLimiter, auth, async (req, res) => 
       suite: data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {},
       updatedAt: new Date().toISOString()
     });
-    if (payload.length > 120000) {
-      return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (payload.length > 500000) {
+      return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
     }
     const media = { mimeType: "application/json", body: payload };
     if (file) {
@@ -1396,7 +1389,8 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
     if (!force && Number.isFinite(lastRun) && Date.now() - lastRun < 20 * 60 * 60 * 1000) {
       return res.json({ ok: true, skipped: true, reason: "Daily search already completed recently.", lastRunAt: previous.lastRunAt, added: 0, duplicates: 0, leads: [] });
     }
-    const discovered = await discoverJobLeads(50);
+    const discovery = await discoverJobLeads(100);
+    const discovered = discovery.leads;
     const existing = new Set(data.leads.map(l => {
       const url = String(l.sourceUrl || l.url || "").trim().toLowerCase();
       return url ? "url:" + url : "name:" + String(l.name || "").trim().toLowerCase() + "|" + String(l.company || "").trim().toLowerCase();
@@ -1408,23 +1402,23 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
       if (existing.has(key)) { duplicates++; continue; }
       existing.add(key);
       added.push({
-        id: crypto.randomUUID(), name: item.name, company: item.company, email: "",
+        id: crypto.randomUUID(), name: item.name, company: item.company || "", position: item.position || item.name, email: "",
         service: item.name, follow: "", status: "New", sourceUrl: item.sourceUrl,
         location: item.location, workSetup: item.workSetup, salary: item.salary,
         deadline: item.deadline, qualifications: item.qualifications, fitNotes: item.fitNotes,
-        leadType: "Job lead", sourceName: item.sourceName, postedDate: item.postedDate,
+        leadType: "Job lead", sourceName: item.sourceName, postedDate: item.postedDate, dateFound: item.postedDate,
         dateAdded: new Date().toISOString()
       });
     }
     if (data.leads.length + added.length > 500) return res.status(409).json({ error: "CRM capacity reached (500 leads). Archive older leads before importing." });
     const lastRunAt = new Date().toISOString();
-    data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates };
+    data.jobLeadAutomation = { lastRunAt, searched: discovered.length, added: added.length, duplicates, checkedSources: discovery.checkedSources, sources: discovery.sources, sourceErrors: discovery.errors };
     const payload = JSON.stringify({ tasks: data.tasks, leads: [...added, ...data.leads], notes: data.notes, applications: Array.isArray(data.applications) ? data.applications : [], clients: Array.isArray(data.clients) ? data.clients : [], transactions: Array.isArray(data.transactions) ? data.transactions : [], timeEntries: Array.isArray(data.timeEntries) ? data.timeEntries : [], suite: data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {}, jobLeadAutomation: data.jobLeadAutomation, updatedAt: lastRunAt });
-    if (payload.length > 120000) return res.status(413).json({ error: "Workstation data is too large (maximum 120 KB)." });
+    if (payload.length > 500000) return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
     const media = { mimeType: "application/json", body: payload };
     if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
     else await drive.files.create({ requestBody: { name: "portfolio-workstation.json", mimeType: "application/json" }, media, fields: "id,name" });
-    res.json({ ok: true, skipped: false, searched: discovered.length, added: added.length, duplicates, lastRunAt, leads: added });
+    res.json({ ok: true, skipped: false, searched: discovered.length, added: added.length, duplicates, checkedSources: discovery.checkedSources, sources: discovery.sources, sourceErrors: discovery.errors, governmentSources: getJobSourceDirectory().government, lastRunAt, leads: added });
   } catch (error) {
     console.error("AI job lead discovery failed:", error.message);
     res.status(502).json({ error: error.message || "Could not search and import job leads." });
@@ -1485,6 +1479,63 @@ app.delete("/api/workstation/calendar/:id", apiLimiter, auth, async (req, res) =
   } catch (error) {
     console.error("Workstation Calendar delete failed:", error.message);
     res.status(502).json({ error: "Google Calendar could not delete this event." });
+  }
+});
+
+// ============================================
+// SCHEDULED WORKSTATION AUTOMATION (GitHub Actions)
+// Requires WORKSTATION_SCHEDULER_SECRET in Render.
+// ============================================
+app.post("/api/workstation/automation/scheduled", apiLimiter, async (req, res) => {
+  const configured = process.env.WORKSTATION_SCHEDULER_SECRET || "";
+  const supplied = String(req.headers["x-workstation-scheduler"] || "");
+  if (!configured) return res.status(503).json({ error: "Scheduled automation is not configured." });
+  const a = Buffer.from(supplied, "utf8"), b = Buffer.from(configured, "utf8");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ error: "Unauthorized scheduler." });
+  }
+  try {
+    const authClient = await googleAuth();
+    const { drive, file } = await workstationDriveFile(authClient);
+    if (!file) return res.json({ ok: true, created: 0, reason: "No Workstation data file exists yet." });
+    const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
+    const data = JSON.parse(response.data || "{}");
+    data.tasks = Array.isArray(data.tasks) ? data.tasks : [];
+    data.leads = Array.isArray(data.leads) ? data.leads : [];
+    data.suite = data.suite && typeof data.suite === "object" && !Array.isArray(data.suite) ? data.suite : {};
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    const automation = data.suite.automation && typeof data.suite.automation === "object" ? data.suite.automation : {};
+    const rules = automation.rules && typeof automation.rules === "object" ? automation.rules : {};
+    if (rules.followupTasks === false) return res.json({ ok: true, created: 0, reason: "Follow-up task automation is disabled." });
+    let created = 0;
+    for (const lead of data.leads) {
+      if (data.tasks.length >= 500) break;
+      if (!lead.follow || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(lead.follow)) || lead.follow > today || ["Client", "Lost"].includes(lead.status)) continue;
+      const marker = "lead-followup:" + String(lead.id || lead.name) + ":" + lead.follow;
+      if (data.tasks.some(task => task.automationKey === marker)) continue;
+      data.tasks.unshift({
+        id: crypto.randomUUID(),
+        title: "Follow up: " + String(lead.name || "Lead").slice(0, 180),
+        description: "Automated reminder for " + String(lead.company || "").slice(0, 180) + " · Review the lead record before contacting.",
+        status: "To Do",
+        due: today,
+        priority: "Normal",
+        automationKey: marker,
+        createdAt: new Date().toISOString()
+      });
+      created++;
+    }
+    automation.history = Array.isArray(automation.history) ? automation.history : [];
+    automation.history.unshift({ id: crypto.randomUUID(), at: new Date().toISOString(), action: "Scheduled automation", detail: created + " follow-up tasks created for " + today + "." });
+    automation.history = automation.history.slice(0, 50);
+    data.suite.automation = automation;
+    const payload = JSON.stringify({ ...data, updatedAt: new Date().toISOString() });
+    if (payload.length > 500000) return res.status(413).json({ error: "Workstation data is too large (maximum 500 KB)." });
+    await drive.files.update({ fileId: file.id, media: { mimeType: "application/json", body: payload }, fields: "id,name" });
+    return res.json({ ok: true, created, date: today });
+  } catch (error) {
+    console.error("Scheduled Workstation automation failed:", error.message);
+    return res.status(502).json({ error: "Scheduled automation could not update Google Drive." });
   }
 });
 
