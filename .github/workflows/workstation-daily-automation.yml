@@ -1,0 +1,32 @@
+name: Workstation Daily Automation
+
+on:
+  schedule:
+    # 00:00 Asia/Manila (16:00 UTC)
+    - cron: "0 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check scheduler secret
+        env:
+          SCHEDULER_SECRET: ${{ secrets.WORKSTATION_SCHEDULER_SECRET }}
+        run: |
+          if [ -z "$SCHEDULER_SECRET" ]; then
+            echo "::error::Add WORKSTATION_SCHEDULER_SECRET to GitHub Actions secrets and the same value to Render."
+            exit 1
+          fi
+      - name: Run Workstation automation
+        env:
+          SCHEDULER_SECRET: ${{ secrets.WORKSTATION_SCHEDULER_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            -X POST "https://portfolio-8d8g.onrender.com/api/workstation/automation/scheduled" \
+            -H "X-Workstation-Scheduler: $SCHEDULER_SECRET" \
+            -H "Content-Type: application/json" \
+            --data '{}'
