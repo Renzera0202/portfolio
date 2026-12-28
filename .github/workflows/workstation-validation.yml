@@ -32,3 +32,7 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+
+      - name: Run backend unit tests
+        working-directory: backend
+        run: npm test
