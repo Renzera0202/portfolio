@@ -1551,6 +1551,23 @@ app.get("/api/workstation/data", apiLimiter, auth, async (_req, res) => {
   }
 });
 
+app.get("/api/workstation/notifications", apiLimiter, auth, async (_req, res) => {
+  try {
+    const authClient = await googleAuth();
+    const { drive, file } = await workstationDriveFile(authClient);
+    if (!file) return res.json({ notifications: [], auditLeads: [] });
+    const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
+    const stored = readDriveJson(response);
+    const notifications = Array.isArray(stored.suite?.notifications) ? stored.suite.notifications : [];
+    const auditLeads = stored.leads.filter(lead => lead.source === "Public Website Audit Form" || lead.sourceName === "Public Website Audit Form" || lead.leadType === "public-audit");
+    res.set("Cache-Control", "no-store, private");
+    return res.json({ notifications, auditLeads, updatedAt: stored.updatedAt || null });
+  } catch (error) {
+    console.error("Workstation notification sync failed:", error.message);
+    return res.status(502).json({ error: "Could not sync Workstation notifications from Google Drive." });
+  }
+});
+
 app.put("/api/workstation/data", apiLimiter, auth, async (req, res) => {
   try {
     const data = req.body || {};
