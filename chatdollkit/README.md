@@ -22,7 +22,7 @@ Import dependencies before ChatdollKit:
 - JSON.NET package `com.unity.nuget.newtonsoft-json` if not already present.
 - ChatdollKit v0.8.16 Unity package and VRM extension.
 
-Add the `AIAvatarVRM` prefab, a properly licensed VRM avatar, `DialogPriorityManager`, `ModelRequestBroker`, and `JavaScriptMessageHandler` to the AIAvatar GameObject. Use the supplied `RenzeraWebGLBridge.cs` on the same GameObject. Configure an LLM and speech-to-text/text-to-speech provider in the Unity Inspector. Provider API keys must be entered only into Unity/server-side configuration and must never be committed or embedded in public client code.
+Add the `AIAvatarVRM` prefab, a properly licensed VRM avatar, `DialogPriorityManager` and `JavaScriptMessageHandler` to the AIAvatar GameObject. Use the supplied `RenzeraWebGLBridge.cs` on the same GameObject. Configure an LLM and speech-to-text/text-to-speech provider in the Unity Inspector. Provider API keys must be entered only into Unity/server-side configuration and must never be committed or embedded in public client code.
 
 ## WebGL-specific requirements
 
