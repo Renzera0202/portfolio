@@ -1,6 +1,5 @@
 using ChatdollKit.Dialog;
 using ChatdollKit.IO;
-using ChatdollKit.Model;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -16,18 +15,16 @@ namespace Renzera.ChatdollKit
     {
         [SerializeField] private JavaScriptMessageHandler messageHandler;
         [SerializeField] private DialogPriorityManager dialogPriorityManager;
-        [SerializeField] private ModelRequestBroker modelRequestBroker;
         [SerializeField, Range(40, 1000)] private int maxPromptCharacters = 500;
 
         private void Awake()
         {
             messageHandler = messageHandler != null ? messageHandler : GetComponent<JavaScriptMessageHandler>();
             dialogPriorityManager = dialogPriorityManager != null ? dialogPriorityManager : GetComponent<DialogPriorityManager>();
-            modelRequestBroker = modelRequestBroker != null ? modelRequestBroker : GetComponent<ModelRequestBroker>();
 
-            if (messageHandler == null || dialogPriorityManager == null || modelRequestBroker == null)
+            if (messageHandler == null || dialogPriorityManager == null)
             {
-                Debug.LogError("RenzeraWebGLBridge requires JavaScriptMessageHandler, DialogPriorityManager, and ModelRequestBroker on this GameObject.");
+                Debug.LogError("RenzeraWebGLBridge requires JavaScriptMessageHandler and DialogPriorityManager on this GameObject.");
                 enabled = false;
                 return;
             }
