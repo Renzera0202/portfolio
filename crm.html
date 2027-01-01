@@ -3,6 +3,20 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f5f7fb;--ink:#111827;--muted:#667085;--line:#e5e7eb;--blue:#1d4ed8;--green:#15803d;--amber:#b45309;--paper:#fff}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}.hidden{display:none!important}.top{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 4vw;position:sticky;top:0;z-index:3}.brand{font-weight:800;font-size:17px;letter-spacing:-.04em}.brand small{display:block;font-size:10px;letter-spacing:.13em;color:var(--muted)}.wrap{max-width:1400px;margin:auto;padding:30px 4vw 60px}.intro{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:22px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.15em;color:var(--blue)}h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.06em;margin:5px 0}h2{font-size:16px;margin:0;letter-spacing:-.03em}.muted{color:var(--muted);font-size:12px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.metric,.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:17px}.metric span{color:var(--muted);font-size:12px;font-weight:650}.metric strong{display:block;font-size:28px;margin-top:4px}.tabs{display:flex;gap:8px;overflow:auto;margin:18px 0}.tab,.btn{border:1px solid var(--line);border-radius:10px;background:#fff;padding:9px 13px;font-weight:700;color:#374151;white-space:nowrap}.tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}.btn.call{background:var(--green);border-color:var(--green);color:#fff}.btn.danger{background:#fff1f2;color:#be123c;border-color:#ffe4e6}.field{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;background:#fff;outline:none}.field:focus{border-color:#93b4f7;box-shadow:0 0 0 3px #1d4ed81a}.grid{display:grid;grid-template-columns:1.25fr .75fr;gap:14px}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.actions{display:flex;gap:7px;flex-wrap:wrap}.list{display:grid;gap:8px;margin-top:12px}.contact,.log{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}.contact b,.log b{display:block}.form{display:grid;gap:9px}.form label{display:grid;gap:5px;color:#475467;font-size:12px;font-weight:700}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.tablewrap{overflow:auto}.calltag{font-size:10px;font-weight:800;border-radius:30px;background:#eff6ff;color:var(--blue);padding:4px 8px}.active{padding:13px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0;margin-bottom:10px}.empty{padding:24px;text-align:center;border:1px dashed #d1d5db;border-radius:12px;color:var(--muted)}.login{max-width:410px;margin:12vh auto;padding:26px;background:#fff;border:1px solid var(--line);border-radius:18px}.login h1{font-size:27px}.error{min-height:18px;color:#b91c1c;font-size:12px}.footerhint{font-size:11px;color:var(--muted);margin-top:13px}.hidden{display:none!important}@media(max-width:850px){.grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:560px){.wrap{padding:22px 14px}.top{padding:0 14px}.intro{align-items:start;flex-direction:column}.contact,.log{align-items:flex-start;flex-direction:column}.two{grid-template-columns:1fr}.metric{padding:13px}.metric strong{font-size:24px}}
+
+/* ChatdollKit voice assistant preview */
+.ai-fab{position:fixed;right:22px;bottom:22px;z-index:20;border:0;border-radius:999px;padding:13px 18px;background:#111827;color:#fff;font-weight:750;box-shadow:0 12px 34px #11182735;display:flex;align-items:center;gap:9px}
+.ai-fab:hover{transform:translateY(-2px);background:#1d4ed8}
+.ai-modal{position:fixed;inset:0;z-index:50;background:#101828a8;display:none;align-items:center;justify-content:center;padding:18px}
+.ai-modal.open{display:flex}
+.ai-dialog{width:min(980px,100%);height:min(760px,92vh);background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 25px 80px #0005}
+.ai-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 17px;border-bottom:1px solid var(--line)}
+.ai-head strong{font-size:14px}.ai-head small{display:block;color:var(--muted);font-size:11px}
+.ai-actions{display:flex;align-items:center;gap:8px}.ai-frame{width:100%;height:100%;border:0;background:#111}
+.ai-note{padding:9px 15px;background:#eff6ff;color:#1e40af;font-size:11px;border-bottom:1px solid #dbeafe}
+.ai-close{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 11px;font-weight:700}
+@media(max-width:600px){.ai-fab{right:14px;bottom:14px;padding:12px 15px}.ai-modal{padding:0}.ai-dialog{height:100dvh;border-radius:0}.ai-head{padding:11px 12px}.ai-actions a{display:none}}
+
 </style></head><body>
 <header class="top"><div class="brand">RENZERA CRM <small>CUSTOMER & CALL MANAGEMENT</small></div><div class="actions"><a class="btn" href="./workstation.html" style="text-decoration:none">Workstation</a><button class="btn hidden" id="logout">Sign out</button></div></header>
 <section id="login" class="login"><span class="eyebrow">PRIVATE CRM ACCESS</span><h1>Welcome back</h1><p class="muted">Sign in with your existing Renzera Workstation owner password.</p><form id="login-form"><input id="password" class="field" type="password" autocomplete="current-password" placeholder="Owner password" required><button class="btn primary" style="width:100%;margin-top:10px">Sign in</button></form><div class="error" id="login-error"></div><p class="footerhint">This CRM uses the existing private Workstation authentication and Google Drive storage.</p></section>
@@ -12,6 +26,19 @@
 <section id="view-before" class="panel hidden"></section><section id="view-after" class="panel hidden"></section><section id="view-retarget" class="panel hidden"></section><section id="view-concerns" class="panel hidden"><div class="head"><div><h2>Customer Concerns</h2><div class="muted">Track issues and resolutions</div></div><button class="btn primary" id="add-concern">＋ Add concern</button></div><div class="list" id="concerns"></div></section>
 <section id="view-history" class="panel hidden"><div class="head"><div><h2>Call History</h2><div class="muted">Call attempts, outcomes, durations and follow-ups</div></div><button class="btn" id="refresh">Refresh</button></div><div id="active-call"></div><div class="list" id="history"></div><p class="footerhint">Phone Link does not provide this website with automatic call recordings or live call status. Results and duration are logged when you finish a call.</p></section>
 <p class="footerhint">Calling requires Microsoft Phone Link paired with your iPhone over Bluetooth on Windows 11. The CRM opens the Windows tel: handler; if it is not configured, open Phone Link and dial the displayed number.</p></main>
+
+<button class="ai-fab" id="chatdoll-open" type="button" aria-haspopup="dialog" aria-controls="chatdoll-modal">✦ 3D Voice Assistant</button>
+<div class="ai-modal" id="chatdoll-modal" role="dialog" aria-modal="true" aria-labelledby="chatdoll-title">
+  <section class="ai-dialog">
+    <header class="ai-head">
+      <div><strong id="chatdoll-title">Renzera AI Assistant</strong><small>ChatdollKit · Official live demo preview</small></div>
+      <div class="ai-actions"><a class="btn" href="https://unagiken.blob.core.windows.net/chatdollkit/ChatdollKitDemoWebGL/index.html" target="_blank" rel="noopener noreferrer">Open in new tab ↗</a><button class="ai-close" id="chatdoll-close" type="button" aria-label="Close assistant">Close ✕</button></div>
+    </header>
+    <div class="ai-note">Preview mode: this is the official external demo. It does not read or change your CRM customers, call history, owner tokens, or Google Drive records. Allow microphone access when your browser asks.</div>
+    <iframe class="ai-frame" title="Official ChatdollKit WebGL voice assistant demo" src="https://unagiken.blob.core.windows.net/chatdollkit/ChatdollKitDemoWebGL/index.html" allow="microphone; autoplay; camera; fullscreen" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+  </section>
+</div>
+
 <script>
 (()=>{"use strict";
 const API="https://portfolio-8d8g.onrender.com", $=id=>document.getElementById(id), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -40,6 +67,13 @@ $("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textConte
 $("logout").onclick=logout;$("new").onclick=()=>{clearForm();$("name").focus();};$("clear").onclick=clearForm;$("search").oninput=renderContacts;$("refresh").onclick=render;
 $("contact-form").onsubmit=async e=>{e.preventDefault();const c={id:editing||crypto.randomUUID(),name:$("name").value.trim(),phone:$("phone").value.trim(),company:$("company").value.trim(),email:$("email").value.trim(),stage:$("stage").value,followup:$("followup").value,notes:$("notes").value.trim(),updatedAt:new Date().toISOString()};const old=contacts().find(x=>x.id===editing);if(old)Object.assign(old,c);else contacts().unshift({...c,createdAt:new Date().toISOString()});await save();clearForm();render();};
 $("add-concern").onclick=async()=>{const customer=prompt("Customer name:");if(!customer)return;const subject=prompt("Concern subject:");if(!subject)return;const details=prompt("Concern details:")||"";data.suite.crmConcerns.unshift({id:crypto.randomUUID(),customer,subject,details,status:"Open",createdAt:new Date().toISOString()});await save();render();};
+
+const aiModal=$("chatdoll-modal");
+$("chatdoll-open").addEventListener("click",()=>{aiModal.classList.add("open");document.body.style.overflow="hidden";});
+$("chatdoll-close").addEventListener("click",()=>{aiModal.classList.remove("open");document.body.style.overflow="";});
+aiModal.addEventListener("click",e=>{if(e.target===aiModal){aiModal.classList.remove("open");document.body.style.overflow="";}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&aiModal.classList.contains("open"))$("chatdoll-close").click();});
+
 if(token)load();
 })();
 </script></body></html>
