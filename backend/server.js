@@ -11,6 +11,7 @@ import crypto from "node:crypto";
 import { discoverJobLeads, getJobSourceDirectory, isTrustedJobPostingUrl } from "./job-lead-automation.js";
 import clientCenterFiles from "./client-center-files.js";
 import { registerAdvancedWorkstationRoutes } from "./advanced-workstation.js";
+import { registerAiAssistantRoutes } from "./ai-assistant.js";
 import { isValidIsoDate, isValidIsoMonth } from "./date-validation.js";
 
 const app = express();
@@ -2101,6 +2102,7 @@ app.post("/api/client-center/download", clientDownloadLimiter, (req, res) => {
 });
 
 registerAdvancedWorkstationRoutes(app, { apiLimiter, auth, googleAuth, workstationDriveFile, readDriveJson, saveDriveJson, hashClientPassword, ensureDailyDriveBackup });
+registerAiAssistantRoutes(app, { apiLimiter, auth });
 
 // ============================================
 // NOT FOUND
