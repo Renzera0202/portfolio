@@ -1,6 +1,6 @@
 const MODEL = "openai/gpt-oss-20b";
 const cleanText = (value, max = 2000) => String(value ?? "")
-  .replace(/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/g, "")
+  .replace(/[\x00-\x1F\x7F]/g, "")
   .trim()
   .slice(0, max);
 
