@@ -145,7 +145,7 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
       const orders = (await readOrders()).map(x => ({
         reference: x.reference, productId: x.productId, productName: x.productName, amount: x.amount,
         name: x.name, email: x.email, paymentMethod: x.paymentMethod || "paymongo", status: x.status,
-        createdAt: x.createdAt, paidAt: x.paidAt || null, accessExpiresAt: x.accessExpiresAt || null, proofData: x.status === 'pending_review' ? x.proofData : undefined
+        createdAt: x.createdAt, paidAt: x.paidAt || null, accessExpiresAt: x.accessExpiresAt || null, accessDuration: x.accessDuration || null, hasAccess: Boolean(x.accessPasswordHash) && x.status === "paid", proofData: x.status === 'pending_review' ? x.proofData : undefined
       })).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       res.set("Cache-Control", "no-store, private");
       return res.json({ orders });
