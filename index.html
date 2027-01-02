@@ -742,7 +742,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
  const storeModal=$('store-modal'),storeStatus=$('store-status'),storeCheckout=$('store-checkout');
  function closeStoreModal(){storeModal?.classList.remove('open');storeModal?.setAttribute('aria-hidden','true');}
  function openStoreModal(id){
-  storeSelected=storeProducts.find(p=>p.id===id);if(!storeSelected)return;paymentMethod.value="paymongo";$("store-payment-proof").value="";updateStorePayment();
+  storeSelected=storeProducts.find(p=>p.id===id);if(!storeSelected)return;paymentMethod.value="paymongo";$("store-payment-proof").value="";storeCheckout.disabled=false;updateStorePayment();
   $('store-selected-product').textContent=storeSelected.name+' · '+storeSelected.price;
   $('store-error').textContent='';storeModal.classList.add('open');storeModal.setAttribute('aria-hidden','false');$('store-customer-name').focus();
  }
