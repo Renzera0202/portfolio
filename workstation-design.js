@@ -10,6 +10,40 @@
     if(btn){btn.click();return;}
     if(window.RW?.tab) window.RW.tab(key);
   };
+  function buildShell(){
+    const app=$("app-view");
+    if(!app||$("ws-shell"))return;
+    const login=$("login-view");
+    const oldNav=app.querySelector(".tabs");
+    if(!oldNav)return;
+    const shell=document.createElement("div");
+    shell.className="ws-shell";
+    shell.id="ws-shell";
+    const side=document.createElement("aside");
+    side.className="ws-sidebar";
+    side.id="ws-sidebar";
+    side.innerHTML='<div class="ws-side-brand"><div class="ws-side-mark">R</div><div><b>RENZERA WORKSPACE</b><small>Personal command center</small></div></div><div id="ws-primary-nav" class="ws-nav"></div><div id="ws-more-nav" class="ws-nav"></div><div class="ws-side-footer">Private workspace · Your data stays yours</div>';
+    const main=document.createElement("div");
+    main.className="ws-main";
+    const keyMap={overview:"dashboard",tasks:"more-tasks",leads:"work-leads",notes:"more-notes",calendar:"more-calendar",applications:"more-applications",clients:"clients",income:"more-income"};
+    oldNav.id="ws-primary-nav";
+    oldNav.className="ws-nav";
+    oldNav.querySelectorAll(".tab").forEach(button=>{button.dataset.wskey=keyMap[button.dataset.tab]||button.dataset.tab;});
+    side.querySelector("#ws-primary-nav").replaceWith(oldNav);
+    const extra=document.createElement("div");
+    extra.id="ws-more-nav";
+    extra.className="ws-nav";
+    side.append(extra);
+    const nodes=[...app.children].filter(node=>node!==login&&node!==oldNav);
+    nodes.forEach(node=>main.append(node));
+    shell.append(side,main);
+    app.append(shell);
+    const backdrop=document.createElement("div");
+    backdrop.id="ws-backdrop";
+    backdrop.className="ws-backdrop";
+    document.body.append(backdrop);
+    backdrop.addEventListener("click",()=>{side.classList.remove("open");backdrop.classList.remove("show");});
+  }
   function makeTopbar(){
     const main=document.querySelector(".ws-main");
     if(!main||$("ws-topbar"))return;
@@ -88,6 +122,7 @@
     refreshNotifications();
   }
   function init(){
+    buildShell();
     makeTopbar();
     const render=()=>{renderDashboard();refreshNotifications();};
     render();
