@@ -127,8 +127,8 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
       const email = String(req.body?.email || "").trim().toLowerCase().slice(0, 254);
       const proof = String(req.body?.proofData || "");
       if (!product || !["gcash", "unionbank"].includes(method)) return res.status(400).json({ error: "Choose a valid product and payment method." });
-      if (!name || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ error: "Enter your name and a valid email address." });
-      if (!/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(proof) || proof.length > 220000) return res.status(400).json({ error: "Upload a clear PNG, JPG, or WebP payment receipt under 160 KB." });
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Enter your name and a valid email address." });
+      if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(proof) || proof.length > 220000) return res.status(400).json({ error: "Upload a clear PNG, JPG, or WebP payment receipt under 160 KB." });
       const reference = "RZ-" + crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
       const orders = await readOrders();
       orders.push({ reference, productId: product.id, productName: product.name, amount: product.price, currency: "PHP", name, email, paymentMethod: method, status: "pending_review", proofData: proof, createdAt: new Date().toISOString() });
