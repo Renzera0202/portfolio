@@ -1,0 +1,163 @@
+import crypto from "node:crypto";
+import { google } from "googleapis";
+
+const PRODUCTS = {
+  "va-prompts": { id: "va-prompts", name: "VA ChatGPT Prompt Pack", price: 49900, label: "₱499", description: "25 practical prompts for email, admin, customer support, research, and client communication.", bullets: ["25 ready-to-customize prompts", "Email and client communication", "Admin and customer support workflows"] },
+  "job-kit": { id: "job-kit", name: "VA Job Application Kit", price: 84900, label: "₱849", description: "Application templates and interview preparation for aspiring virtual assistants.", bullets: ["Cover letter and outreach templates", "Interview answer framework", "Application tracking sheet"] },
+  "workstation-templates": { id: "workstation-templates", name: "VA Workstation Templates", price: 164900, label: "₱1,649", description: "Practical systems for tracking tasks, clients, follow-ups, and weekly work.", bullets: ["Client and task tracker layouts", "Follow-up and weekly planning templates", "SOP and handover checklists"] },
+  "starter-bundle": { id: "starter-bundle", name: "Ultimate VA Starter Bundle", price: 279900, label: "₱2,799", description: "All three resources combined in one VA starter bundle.", bullets: ["VA prompt pack", "Job application kit", "Workstation templates"] }
+};
+
+const DOWNLOADS = {
+  "va-prompts": "RENZERA — VA CHATGPT PROMPT PACK\n\nHOW TO USE: Replace [brackets] with your details. Never paste passwords, OTPs, payment details, or confidential client records into AI tools.\n\nEMAIL & CLIENT COMMUNICATION\n1. Draft a concise, friendly reply to [client message]. Confirm the request and next action without inventing commitments.\n2. Rewrite this email to sound professional, warm, and natural: [draft].\n3. Create a polite follow-up about [topic] after [number] days. Avoid sounding pushy.\n4. Turn these notes into a client update with completed work, blockers, and next steps: [notes].\n5. Summarize this email thread into decisions, action items, owners, and deadlines: [thread].\n6. Create three clear subject lines for this email: [draft].\n7. Draft a meeting confirmation for [date/time/time zone] with this agenda: [agenda].\n\nADMIN & ORGANIZATION\n8. Prioritize this task list by urgency and deadline: [tasks]. Flag missing deadlines.\n9. Turn this process into a step-by-step SOP: [process].\n10. Convert these notes into a checklist with clear action verbs: [notes].\n11. Build a weekly admin plan for [work hours] and [responsibilities].\n12. Create a handover note for the next team member: [details].\n13. Suggest a file naming convention for [project/team].\n\nCUSTOMER SUPPORT\n14. Draft an empathetic response to [customer issue]. Do not promise an unapproved refund or outcome.\n15. Categorize these anonymized support tickets by urgency and topic: [tickets].\n16. Create a troubleshooting checklist based only on these verified facts: [facts].\n17. Rewrite this response in plain language: [response].\n18. Summarize this feedback into recurring themes and suggested follow-ups: [feedback].\n\nRESEARCH & OUTREACH\n19. Compare these verified sources and list key differences: [sources].\n20. Create objective lead qualification criteria for [industry].\n21. Draft a personalized business introduction using only these verified details: [prospect details].\n22. Write a respectful three-step outreach sequence for [service].\n23. Turn this research into a one-page brief with source links and unknowns: [research].\n24. Extract action items from these meeting notes: [notes].\n25. Review this draft for clarity, tone, missing facts, and unsupported claims: [draft].\n\nQUALITY CHECK: Verify names, dates, links, facts, and client instructions before sending AI-assisted work.",
+  "job-kit": "RENZERA — VA JOB APPLICATION KIT\n\nCOVER LETTER\nSubject: Application for [Role] — [Your Name]\n\nHello [Hiring Manager],\nI’m applying for the [Role] position. I can support your team with [truthful skills], including [task 1] and [task 2]. I’m organized, willing to learn your processes, and careful about communicating progress and deadlines.\nI’d welcome the opportunity to discuss how I can help.\nBest regards,\n[Your Name]\n[Portfolio URL] | [Email]\n\nSHORT APPLICATION MESSAGE\nHi [Name], I’m interested in your [Role] opening. My background includes [truthful experience/skills], and I can help with [responsibilities]. Here is my portfolio: [URL]. Thank you for considering my application.\n\nFOLLOW-UP\nHello [Name], I’m following up on my application for [Role] submitted on [date]. I remain interested and would be happy to provide additional information. Thank you for your time.\n\nINTERVIEW FRAMEWORK\nTell me about yourself: Share your professional focus, relevant experience, strengths, and interest in the role.\nWhy should we hire you? Match role requirements with truthful examples.\nHow do you prioritize? Explain how you confirm deadlines, rank urgency, track progress, and communicate blockers.\nWhat if you do not know a task? Explain how you review instructions, research approved resources, ask focused questions, and document the process.\n\nAPPLICATION TRACKER COLUMNS\nDate Applied | Company | Role | Source URL | Contact | Status | Follow-up Date | Notes\n\nJOB SAFETY CHECKLIST\n- Verify the company and recruiter independently.\n- Never pay a recruiter to secure a job.\n- Never share OTPs or banking passwords.\n- Confirm compensation, schedule, and responsibilities in writing.\n- Keep a copy of the original job post and communications.\nCustomize every application and keep all experience claims accurate.",
+  "workstation-templates": "RENZERA — VA WORKSTATION TEMPLATES\n\nCLIENT PROFILE\nClient / Company:\nPrimary Contact:\nEmail:\nTime Zone:\nPreferred Communication:\nWorking Hours:\nServices / Scope:\nImportant Instructions:\nShared Folder Link:\nLast Reviewed:\n\nTASK TRACKER\nTask ID | Task | Client | Priority | Status | Due Date | Next Action | Notes\nPriority: Urgent / High / Normal / Low\nStatus: To Do / In Progress / Waiting / Done\n\nFOLLOW-UP TRACKER\nContact | Company | Topic | Last Contacted | Follow-up Date | Channel | Status | Next Step\n\nWEEKLY PLANNER\nMonday — Top 3 outcomes:\nTuesday — Top 3 outcomes:\nWednesday — Top 3 outcomes:\nThursday — Top 3 outcomes:\nFriday — Top 3 outcomes:\nWaiting on:\nRisks / blockers:\nWins:\nNext week's priorities:\n\nCLIENT ONBOARDING\n[ ] Confirm scope and deliverables\n[ ] Confirm schedule and time zone\n[ ] Confirm communication channel\n[ ] Request approved access securely\n[ ] Agree file naming and folder structure\n[ ] Confirm approval process\n[ ] Document recurring tasks\n[ ] Schedule first review\n\nSOP TEMPLATE\nTitle:\nPurpose:\nOwner:\nTools / access required:\nSteps:\n1.\n2.\n3.\nQuality check:\nEscalation path:\nLast updated:\n\nEND-OF-DAY UPDATE\nCompleted:\nIn progress:\nWaiting for:\nQuestions / blockers:\nNext working session:\n\nUse a separate copy for each client. Never store passwords or OTPs in these templates.",
+  "starter-bundle": "RENZERA — ULTIMATE VA STARTER BUNDLE\n\nIncludes the VA ChatGPT Prompt Pack, VA Job Application Kit, and VA Workstation Templates.\n\nPROMPT IDEAS\n1. Draft a professional reply to [client message].\n2. Rewrite [email] in a warm, concise tone.\n3. Create a polite follow-up for [topic].\n4. Summarize [email thread] into action items.\n5. Turn [process] into an SOP.\n6. Prioritize [task list] by deadline.\n7. Build a weekly plan for [work hours].\n8. Create a client handover from [notes].\n9. Categorize anonymized support tickets.\n10. Draft an empathetic response to [issue].\n11. Create a troubleshooting checklist from [facts].\n12. Summarize customer feedback themes.\n13. Compare [verified sources].\n14. Create lead qualification criteria for [industry].\n15. Draft outreach using verified prospect details.\n16. Write a three-step outreach sequence.\n17. Create meeting notes from [transcript].\n18. Extract decisions and owners from [notes].\n19. Create a client onboarding checklist.\n20. Draft a weekly client report from [metrics].\n21. Suggest subject lines for [email].\n22. Rewrite [response] in plain language.\n23. Create a file naming convention.\n24. Build a task tracker structure.\n25. Review [draft] for unsupported claims.\n\nJOB APPLICATION TEMPLATES\nCover letter: Hello [Hiring Manager], I’m applying for [Role]. I can support [Company] with [truthful skills and examples]. My portfolio is [URL]. I’d welcome a conversation. Best, [Name].\nFollow-up: Hello [Name], I’m following up on my [Role] application submitted [date]. I remain interested and can provide more information. Thank you.\nTracker: Date Applied | Company | Role | Source URL | Status | Follow-up Date | Notes.\n\nWORKSTATION TEMPLATES\nTask tracker: Task | Client | Priority | Status | Due Date | Next Action.\nClient profile: Contact | Time Zone | Schedule | Scope | Communication | Shared Folder.\nFollow-up tracker: Contact | Topic | Last Contact | Follow-up Date | Channel | Next Step.\nWeekly review: Wins | Completed | Blockers | Pending Approvals | Next Week Priorities.\nSOP: Purpose | Owner | Tools | Steps | Quality Check | Escalation | Last Updated.\n\nSAFETY: Verify employers and clients. Never pay to obtain a job. Do not store passwords, OTPs, or private client information in these templates. Review AI-generated work before sending."
+};
+
+function verifySignature(rawBody, secret, header, liveMode) {
+  if (!Buffer.isBuffer(rawBody) || !secret || !header) return false;
+  const parts = Object.fromEntries(String(header).split(",").map(part => {
+    const [key, ...value] = part.trim().split("=");
+    return [key, value.join("=")];
+  }));
+  const timestamp = parts.t;
+  const supplied = liveMode ? parts.li : parts.te;
+  if (!timestamp || !supplied || !/^\d+$/.test(timestamp)) return false;
+  if (Math.abs(Date.now() / 1000 - Number(timestamp)) > 300) return false;
+  const expected = crypto.createHmac("sha256", secret).update(timestamp + ".").update(rawBody).digest("hex");
+  const actual = Buffer.from(supplied, "hex");
+  const wanted = Buffer.from(expected, "hex");
+  return actual.length === wanted.length && crypto.timingSafeEqual(actual, wanted);
+}
+
+export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth }) {
+  let queue = Promise.resolve();
+  async function driveFile() {
+    const auth = await googleAuth();
+    const drive = google.drive({ version: "v3", auth });
+    const found = await drive.files.list({ q: "name='renzera-store-orders.json' and trashed=false", spaces: "drive", fields: "files(id,name)", pageSize: 1 });
+    return { drive, file: found.data.files?.[0] || null };
+  }
+  async function readOrders() {
+    const { drive, file } = await driveFile();
+    if (!file) return [];
+    const response = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "text" });
+    try { const data = JSON.parse(response.data || "{}"); return Array.isArray(data.orders) ? data.orders : []; } catch { return []; }
+  }
+  async function saveOrders(orders) {
+    const work = queue.then(async () => {
+      const { drive, file } = await driveFile();
+      const media = { mimeType: "application/json", body: JSON.stringify({ orders: orders.slice(-500), updatedAt: new Date().toISOString() }) };
+      if (file) await drive.files.update({ fileId: file.id, media, fields: "id,name" });
+      else await drive.files.create({ requestBody: { name: "renzera-store-orders.json", mimeType: "application/json" }, media, fields: "id,name" });
+    });
+    queue = work.catch(() => undefined);
+    return work;
+  }
+  async function patchOrder(reference, patch) {
+    const orders = await readOrders();
+    const index = orders.findIndex(item => item.reference === reference);
+    if (index < 0) return null;
+    orders[index] = { ...orders[index], ...patch, updatedAt: new Date().toISOString() };
+    await saveOrders(orders);
+    return orders[index];
+  }
+
+  app.get("/api/store/products", (_req, res) => {
+    res.json({ currency: "PHP", products: Object.values(PRODUCTS).map(({ id, name, description, label, bullets }) => ({ id, name, description, price: label, bullets })) });
+  });
+
+  app.post("/api/store/checkout", apiLimiter, async (req, res) => {
+    try {
+      const product = PRODUCTS[String(req.body?.productId || "")];
+      if (!product) return res.status(400).json({ error: "Choose a valid product." });
+      const name = String(req.body?.name || "").trim().slice(0, 120);
+      const email = String(req.body?.email || "").trim().toLowerCase().slice(0, 254);
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ error: "Enter your name and a valid email address." });
+      const secretKey = process.env.PAYMONGO_SECRET_KEY || "";
+      if (!secretKey) return res.status(503).json({ error: "Payments are not configured yet. Please try again later." });
+      const reference = "RZ-" + crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
+      const orders = await readOrders();
+      orders.push({ reference, productId: product.id, productName: product.name, amount: product.price, currency: "PHP", name, email, status: "pending", createdAt: new Date().toISOString() });
+      await saveOrders(orders);
+      const response = await fetch("https://api.paymongo.com/v2/checkout_sessions", {
+        method: "POST",
+        headers: { Authorization: "Basic " + Buffer.from(secretKey + ":").toString("base64"), "Content-Type": "application/json" },
+        body: JSON.stringify({ data: { attributes: {
+          line_items: [{ name: product.name, amount: product.price, currency: "PHP", quantity: 1 }],
+          payment_method_types: ["gcash", "paymaya", "card", "qrph"],
+          success_url: "https://renzeracorpuz.site/?store=success&reference=" + encodeURIComponent(reference),
+          cancel_url: "https://renzeracorpuz.site/#digital-store",
+          reference_number: reference,
+          description: "Renzera Digital Store — " + product.name,
+          send_email_receipt: true,
+          metadata: { reference, product_id: product.id }
+        } } })
+      });
+      const payload = await response.json().catch(() => ({}));
+      const checkoutUrl = payload?.data?.attributes?.checkout_url;
+      if (!response.ok || !checkoutUrl) {
+        console.error("PayMongo checkout error:", payload?.errors || response.status);
+        await patchOrder(reference, { status: "checkout_failed" });
+        return res.status(502).json({ error: "Could not start PayMongo checkout. Please try again." });
+      }
+      await patchOrder(reference, { checkoutSessionId: payload.data.id });
+      return res.json({ checkoutUrl, reference });
+    } catch (error) {
+      console.error("Store checkout failed:", error.message);
+      return res.status(502).json({ error: "Checkout is temporarily unavailable." });
+    }
+  });
+
+  app.post("/webhooks/paymongo", async (req, res) => {
+    let event;
+    try { event = JSON.parse(req.rawBody?.toString("utf8") || ""); }
+    catch { return res.status(400).json({ error: "Invalid webhook payload." }); }
+    const eventData = event?.data;
+    const session = eventData?.data;
+    const liveMode = Boolean(session?.attributes?.livemode);
+    if (!verifySignature(req.rawBody, process.env.PAYMONGO_WEBHOOK_SECRET || "", req.headers["paymongo-signature"], liveMode)) return res.status(401).json({ error: "Invalid webhook signature." });
+    if (eventData?.type === "checkout_session.payment.paid") {
+      const reference = String(session?.attributes?.reference_number || "");
+      if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.sendStatus(200);
+      try {
+        const order = await patchOrder(reference, { status: "paid", paidAt: new Date().toISOString(), checkoutSessionId: session?.id || null });
+        if (!order) return res.status(404).json({ error: "Order not found." });
+      } catch (error) {
+        console.error("PayMongo webhook save failed:", error.message);
+        return res.status(500).json({ error: "Could not save payment confirmation." });
+      }
+    }
+    return res.sendStatus(200);
+  });
+
+  app.get("/api/store/order-status/:reference", apiLimiter, async (req, res) => {
+    const reference = String(req.params.reference || "");
+    if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid reference." });
+    try {
+      const order = (await readOrders()).find(item => item.reference === reference);
+      if (!order) return res.status(404).json({ error: "Order not found." });
+      return res.json({ reference, productName: order.productName, status: order.status, downloadUrl: order.status === "paid" ? "/api/store/download/" + encodeURIComponent(reference) : null });
+    } catch (error) {
+      console.error("Store status failed:", error.message);
+      return res.status(502).json({ error: "Order status is temporarily unavailable." });
+    }
+  });
+
+  app.get("/api/store/download/:reference", apiLimiter, async (req, res) => {
+    const reference = String(req.params.reference || "");
+    if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).send("Invalid reference.");
+    try {
+      const order = (await readOrders()).find(item => item.reference === reference);
+      if (!order || order.status !== "paid") return res.status(403).send("Payment has not been confirmed yet.");
+      const file = DOWNLOADS[order.productId];
+      if (!file) return res.status(404).send("Digital product not found.");
+      res.set({ "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": 'attachment; filename="' + order.productId + '-renzera.txt"', "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" });
+      return res.send(file);
+    } catch (error) {
+      console.error("Store download failed:", error.message);
+      return res.status(502).send("Download is temporarily unavailable.");
+    }
+  });
+}
