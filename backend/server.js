@@ -12,13 +12,14 @@ import { discoverJobLeads, getJobSourceDirectory, isTrustedJobPostingUrl } from 
 import clientCenterFiles from "./client-center-files.js";
 import { registerAdvancedWorkstationRoutes } from "./advanced-workstation.js";
 import { registerAiAssistantRoutes } from "./ai-assistant.js";
+import { registerDigitalStoreRoutes } from "./digital-store.js";
 import { isValidIsoDate, isValidIsoMonth } from "./date-validation.js";
 
 const app = express();
 app.set("trust proxy", 1); // Render runs this service behind one trusted proxy.
 app.disable("x-powered-by");
 app.use(helmet());
-app.use(express.json({ limit: "600kb" }));
+app.use(express.json({ limit: "600kb", verify: (req, _res, buffer) => { req.rawBody = Buffer.from(buffer); } }));
 
 const allowedOrigin = "https://renzeracorpuz.site";
 
@@ -2101,6 +2102,7 @@ app.post("/api/client-center/download", clientDownloadLimiter, (req, res) => {
   return res.send(file);
 });
 
+registerDigitalStoreRoutes(app, { apiLimiter, googleAuth });
 registerAdvancedWorkstationRoutes(app, { apiLimiter, auth, googleAuth, workstationDriveFile, readDriveJson, saveDriveJson, hashClientPassword, ensureDailyDriveBackup });
 registerAiAssistantRoutes(app, { apiLimiter, auth });
 
