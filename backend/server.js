@@ -1914,7 +1914,7 @@ app.post("/api/workstation/leads/discover", apiLimiter, auth, async (req, res) =
       if (existing.has(key)) { duplicates++; continue; }
       existing.add(key);
       added.push({
-        id: crypto.randomUUID(), name: item.name, company: item.company || "", position: item.position || item.name, email: "",
+        id: crypto.randomUUID(), name: item.name, company: item.company || "", position: item.position || item.name, roleCategory: item.roleCategory || "Admin Assistant", email: "",
         service: item.name, follow: "", status: "New", sourceUrl: item.sourceUrl,
         location: item.location, workSetup: item.workSetup, salary: item.salary,
         deadline: item.deadline, qualifications: item.qualifications, fitNotes: item.fitNotes,
