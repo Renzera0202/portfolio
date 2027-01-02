@@ -338,7 +338,7 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     try {
       const order = (await readOrders()).find(item => item.reference === reference);
       if (!order) return res.status(404).json({ error: "Order not found." });
-      return res.json({ reference, productName: order.productName, status: order.status, downloadUrl: null });
+      return res.json({ reference, productName: order.productName, status: order.status, downloadUrl: order.status === "paid" && order.productId !== "starter-bundle" ? "/api/store/download/" + encodeURIComponent(reference) : null });
     } catch (error) {
       console.error("Store status failed:", error.message);
       return res.status(502).json({ error: "Order status is temporarily unavailable." });
