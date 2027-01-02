@@ -159,22 +159,25 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     try {
       const reference = String(req.body?.reference || "");
       const password = String(req.body?.password || "").trim();
-      const hours = Math.max(1, Math.min(168, Number(req.body?.hours) || 72));
+      const duration = String(req.body?.duration || "3d");
+      const durations = { "1d": 24, "3d": 72, "7d": 168, "15d": 360, "30d": 720, lifetime: null };
+      if (!Object.prototype.hasOwnProperty.call(durations, duration)) return res.status(400).json({ error: "Choose a valid access duration." });
       if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
       if (password.length < 8 || password.length > 80) return res.status(400).json({ error: "Access password must be 8–80 characters." });
       const current = (await readOrders()).find(x => x.reference === reference);
       if (!current || !current.paymentMethod) return res.status(404).json({ error: "Manual payment order not found." });
       if (!["pending_review", "paid", "rejected"].includes(current.status)) return res.status(409).json({ error: "This order cannot be granted." });
-      const expiresAt = new Date(Date.now() + hours * 3600000).toISOString();
+      const hours = durations[duration];
+      const expiresAt = hours === null ? null : new Date(Date.now() + hours * 3600000).toISOString();
       const accessSalt = crypto.randomBytes(16).toString("hex");
       const accessHash = crypto.scryptSync(password, accessSalt, 64).toString("hex");
       const updated = await patchOrder(reference, {
         status: "paid", paidAt: current.paidAt || new Date().toISOString(),
         accessPasswordHash: accessHash, accessPasswordSalt: accessSalt,
-        accessExpiresAt: expiresAt, accessGrantedAt: new Date().toISOString(),
+        accessDuration: duration, accessExpiresAt: expiresAt, accessGrantedAt: new Date().toISOString(),
         proofData: undefined, rejectedAt: undefined
       });
-      return res.json({ ok: true, reference, email: updated.email, name: updated.name, productName: updated.productName, expiresAt, status: "paid" });
+      return res.json({ ok: true, reference, email: updated.email, name: updated.name, productName: updated.productName, duration, expiresAt, status: "paid" });
     } catch (error) {
       console.error("Store access grant failed:", error.message);
       return res.status(502).json({ error: "Could not grant customer access." });
@@ -195,29 +198,75 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     }
   });
 
+  const BUNDLE_FILES = {
+    prompts: { id: "1tyRMvHY4QFprtTUAYIek_KniJR3Poj_M", name: "RENZERA_25_VA_Prompts.txt", mimeType: "text/plain" },
+    bundlePdf: { id: "1J733qfUfVJeZWURqBrzN2o32YAQ_Vlgx", name: "RENZERA_Ultimate_VA_Starter_Bundle.pdf", mimeType: "application/pdf" },
+    workstationHtml: { id: "1xYQQ9_LQIsU9BBrv5vj49TsPcNbmpjzc", name: "RENZERA_VA_Starter_Workstation.html", mimeType: "text/html" },
+    githubGuide: { id: "1pQnLhUVi6QrCNlp4Y3cV6gvBESQo8cyU", name: "RENZERA_GitHub_Setup_Guide.pdf", mimeType: "application/pdf" }
+  };
+
+  async function verifyBuyer(req) {
+    const reference = String(req.params.reference || "");
+    const email = String(req.body?.email || "").trim().toLowerCase();
+    const password = String(req.body?.password || "");
+    if (!/^RZ-[A-F0-9]{16}$/.test(reference) || password.length < 8 || password.length > 80) return null;
+    const order = (await readOrders()).find(x => x.reference === reference);
+    const suppliedHash = order?.accessPasswordSalt ? crypto.scryptSync(password, order.accessPasswordSalt, 64) : Buffer.alloc(64);
+    const storedHash = order?.accessPasswordHash && /^[a-f0-9]{128}$/i.test(order.accessPasswordHash)
+      ? Buffer.from(order.accessPasswordHash, "hex") : Buffer.alloc(64);
+    const passwordMatches = crypto.timingSafeEqual(suppliedHash, storedHash) && Boolean(order?.accessPasswordHash);
+    if (!order || order.status !== "paid" || !order.paymentMethod || !passwordMatches ||
+        (order.accessExpiresAt && Date.now() > Date.parse(order.accessExpiresAt)) ||
+        email !== String(order.email || "").toLowerCase()) return null;
+    return order;
+  }
+
   app.post("/api/store/access/:reference", apiLimiter, async (req, res) => {
     try {
-      const reference = String(req.params.reference || "");
-      const email = String(req.body?.email || "").trim().toLowerCase();
-      const password = String(req.body?.password || "");
-      if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
-      const order = (await readOrders()).find(x => x.reference === reference);
-      const suppliedHash = order?.accessPasswordSalt ? crypto.scryptSync(password, order.accessPasswordSalt, 64) : Buffer.alloc(64);
-      const storedHash = order?.accessPasswordHash && /^[a-f0-9]{128}$/i.test(order.accessPasswordHash)
-        ? Buffer.from(order.accessPasswordHash, "hex") : Buffer.alloc(64);
-      const passwordMatches = crypto.timingSafeEqual(suppliedHash, storedHash) && Boolean(order?.accessPasswordHash);
-      if (!order || order.status !== "paid" || !order.paymentMethod || !passwordMatches ||
-          order.accessExpiresAt && Date.now() > Date.parse(order.accessExpiresAt) ||
-          email !== String(order.email || "").toLowerCase()) {
-        return res.status(403).json({ error: "Access details are invalid, expired, or not yet approved." });
-      }
-      const content = DOWNLOADS[order.productId];
-      if (!content) return res.status(404).json({ error: "Purchased file not found." });
+      const order = await verifyBuyer(req);
+      if (!order) return res.status(403).json({ error: "Access details are invalid, expired, or not yet approved." });
+      if (order.productId !== "starter-bundle") return res.status(403).json({ error: "This purchase does not include the four-file starter bundle." });
       res.set("Cache-Control", "no-store, private");
-      return res.json({ productName: order.productName, filename: order.productId + "-renzera.txt", content });
+      return res.json({
+        productName: order.productName,
+        expiresAt: order.accessExpiresAt || null,
+        duration: order.accessDuration || null,
+        files: Object.entries(BUNDLE_FILES).map(([key, file]) => ({ key, name: file.name }))
+      });
     } catch (error) {
       console.error("Store customer access failed:", error.message);
       return res.status(502).json({ error: "Could not verify access. Please try again." });
+    }
+  });
+
+  app.post("/api/store/download/:reference/:fileKey", apiLimiter, async (req, res) => {
+    try {
+      const order = await verifyBuyer(req);
+      if (!order) return res.status(403).send("Access details are invalid, expired, or not yet approved.");
+      if (order.productId !== "starter-bundle") return res.status(403).send("This purchase does not include the four-file starter bundle.");
+      const file = BUNDLE_FILES[String(req.params.fileKey || "")];
+      if (!file) return res.status(404).send("File not found.");
+      const auth = await googleAuth();
+      const drive = google.drive({ version: "v3", auth });
+      const meta = await drive.files.get({ fileId: file.id, fields: "id,name,mimeType,trashed" });
+      if (meta.data.trashed) return res.status(404).send("File is unavailable.");
+      const perms = await drive.permissions.list({ fileId: file.id, fields: "permissions(type,role,emailAddress)" });
+      if ((perms.data.permissions || []).some(p => p.type === "anyone" || p.type === "domain")) {
+        return res.status(503).send("This resource must be restricted in Google Drive before downloads can be enabled.");
+      }
+      const downloaded = await drive.files.get({ fileId: file.id, alt: "media" }, { responseType: "arraybuffer" });
+      const body = Buffer.from(downloaded.data);
+      res.set({
+        "Content-Type": file.mimeType,
+        "Content-Length": String(body.length),
+        "Content-Disposition": 'attachment; filename="' + file.name + '"',
+        "Cache-Control": "no-store, private",
+        "X-Content-Type-Options": "nosniff"
+      });
+      return res.send(body);
+    } catch (error) {
+      console.error("Store Drive download failed:", error.message);
+      return res.status(502).send("Download is temporarily unavailable. Check Google Drive authorization and file access.");
     }
   });
 
