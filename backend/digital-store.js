@@ -31,7 +31,7 @@ function verifySignature(rawBody, secret, header, liveMode) {
   return actual.length === wanted.length && crypto.timingSafeEqual(actual, wanted);
 }
 
-export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth }) {
+export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }) {
   let queue = Promise.resolve();
   async function driveFile() {
     const auth = await googleAuth();
@@ -107,6 +107,68 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth }) {
     } catch (error) {
       console.error("Store checkout failed:", error.message);
       return res.status(502).json({ error: "Checkout is temporarily unavailable." });
+    }
+  });
+
+
+  // Manual GCash / UnionBank transfer orders. Receipt images are stored privately in Drive.
+  app.post("/api/store/manual-order", apiLimiter, async (req, res) => {
+    try {
+      const product = PRODUCTS[String(req.body?.productId || "")];
+      const method = String(req.body?.method || "");
+      const name = String(req.body?.name || "").trim().slice(0, 120);
+      const email = String(req.body?.email || "").trim().toLowerCase().slice(0, 254);
+      const proof = String(req.body?.proofData || "");
+      if (!product || !["gcash", "unionbank"].includes(method)) return res.status(400).json({ error: "Choose a valid product and payment method." });
+      if (!name || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({ error: "Enter your name and a valid email address." });
+      if (!/^data:image\\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(proof) || proof.length > 220000) return res.status(400).json({ error: "Upload a clear PNG, JPG, or WebP payment receipt under 160 KB." });
+      const reference = "RZ-" + crypto.randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
+      const orders = await readOrders();
+      orders.push({ reference, productId: product.id, productName: product.name, amount: product.price, currency: "PHP", name, email, paymentMethod: method, status: "pending_review", proofData: proof, createdAt: new Date().toISOString() });
+      await saveOrders(orders);
+      return res.status(201).json({ ok: true, reference, status: "pending_review", amount: product.label });
+    } catch (error) {
+      console.error("Manual store order failed:", error.message);
+      return res.status(502).json({ error: "Could not submit the payment proof. Please try again." });
+    }
+  });
+
+  app.get("/api/store/manual-orders", apiLimiter, auth, async (_req, res) => {
+    try {
+      const orders = (await readOrders()).filter(x => x.paymentMethod && x.status === "pending_review").map(x => ({
+        reference: x.reference, productName: x.productName, amount: x.amount, name: x.name, email: x.email,
+        paymentMethod: x.paymentMethod, proofData: x.proofData, createdAt: x.createdAt
+      }));
+      return res.json({ orders });
+    } catch (error) {
+      console.error("Manual orders load failed:", error.message);
+      return res.status(502).json({ error: "Could not load pending payment proofs." });
+    }
+  });
+
+  app.post("/api/store/manual-orders/:reference/approve", apiLimiter, auth, async (req, res) => {
+    try {
+      const reference = String(req.params.reference || "");
+      if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
+      const order = await patchOrder(reference, { status: "paid", paidAt: new Date().toISOString(), verifiedManually: true, proofData: undefined });
+      if (!order || !order.paymentMethod) return res.status(404).json({ error: "Manual payment order not found." });
+      return res.json({ ok: true, reference, status: "paid" });
+    } catch (error) {
+      console.error("Manual payment approval failed:", error.message);
+      return res.status(502).json({ error: "Could not approve this payment." });
+    }
+  });
+
+  app.post("/api/store/manual-orders/:reference/reject", apiLimiter, auth, async (req, res) => {
+    try {
+      const reference = String(req.params.reference || "");
+      if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
+      const order = await patchOrder(reference, { status: "rejected", rejectedAt: new Date().toISOString(), proofData: undefined });
+      if (!order || !order.paymentMethod) return res.status(404).json({ error: "Manual payment order not found." });
+      return res.json({ ok: true, reference, status: "rejected" });
+    } catch (error) {
+      console.error("Manual payment rejection failed:", error.message);
+      return res.status(502).json({ error: "Could not reject this payment." });
     }
   });
 
