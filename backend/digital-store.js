@@ -142,9 +142,9 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
 
   app.get("/api/store/admin/orders", apiLimiter, auth, async (_req, res) => {
     try {
-      const orders = (await readOrders()).filter(x => x.paymentMethod).map(x => ({
+      const orders = (await readOrders()).map(x => ({
         reference: x.reference, productId: x.productId, productName: x.productName, amount: x.amount,
-        name: x.name, email: x.email, paymentMethod: x.paymentMethod, status: x.status,
+        name: x.name, email: x.email, paymentMethod: x.paymentMethod || "paymongo", status: x.status,
         createdAt: x.createdAt, paidAt: x.paidAt || null, accessExpiresAt: x.accessExpiresAt || null, proofData: x.status === 'pending_review' ? x.proofData : undefined
       })).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
       res.set("Cache-Control", "no-store, private");
@@ -165,7 +165,7 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
       if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
       if (password.length < 8 || password.length > 80) return res.status(400).json({ error: "Access password must be 8–80 characters." });
       const current = (await readOrders()).find(x => x.reference === reference);
-      if (!current || !current.paymentMethod) return res.status(404).json({ error: "Manual payment order not found." });
+      if (!current || (!current.paymentMethod && current.status !== "paid")) return res.status(404).json({ error: "Paid order not found." });
       if (!["pending_review", "paid", "rejected"].includes(current.status)) return res.status(409).json({ error: "This order cannot be granted." });
       const hours = durations[duration];
       const expiresAt = hours === null ? null : new Date(Date.now() + hours * 3600000).toISOString();
@@ -189,8 +189,8 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
       const reference = String(req.body?.reference || "");
       if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
       const current = (await readOrders()).find(x => x.reference === reference);
-      if (!current || !current.paymentMethod) return res.status(404).json({ error: "Manual payment order not found." });
-      await patchOrder(reference, { accessPassword: undefined, accessExpiresAt: new Date().toISOString(), status: "revoked" });
+      if (!current) return res.status(404).json({ error: "Order not found." });
+      await patchOrder(reference, { accessPasswordHash: undefined, accessPasswordSalt: undefined, accessExpiresAt: new Date().toISOString(), status: "revoked" });
       return res.json({ ok: true, reference, status: "revoked" });
     } catch (error) {
       console.error("Store access revoke failed:", error.message);
@@ -215,7 +215,7 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     const storedHash = order?.accessPasswordHash && /^[a-f0-9]{128}$/i.test(order.accessPasswordHash)
       ? Buffer.from(order.accessPasswordHash, "hex") : Buffer.alloc(64);
     const passwordMatches = crypto.timingSafeEqual(suppliedHash, storedHash) && Boolean(order?.accessPasswordHash);
-    if (!order || order.status !== "paid" || !order.paymentMethod || !passwordMatches ||
+    if (!order || order.status !== "paid" || !passwordMatches ||
         (order.accessExpiresAt && Date.now() > Date.parse(order.accessExpiresAt)) ||
         email !== String(order.email || "").toLowerCase()) return null;
     return order;
@@ -231,7 +231,7 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
         productName: order.productName,
         expiresAt: order.accessExpiresAt || null,
         duration: order.accessDuration || null,
-        files: Object.entries(BUNDLE_FILES).map(([key, file]) => ({ key, name: file.name }))
+        files: Object.entries(BUNDLE_FILES).filter(([, file]) => file.id).map(([key, file]) => ({ key, name: file.name }))
       });
     } catch (error) {
       console.error("Store customer access failed:", error.message);
@@ -338,7 +338,7 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     try {
       const order = (await readOrders()).find(item => item.reference === reference);
       if (!order) return res.status(404).json({ error: "Order not found." });
-      return res.json({ reference, productName: order.productName, status: order.status, downloadUrl: order.status === "paid" ? "/api/store/download/" + encodeURIComponent(reference) : null });
+      return res.json({ reference, productName: order.productName, status: order.status, downloadUrl: null });
     } catch (error) {
       console.error("Store status failed:", error.message);
       return res.status(502).json({ error: "Order status is temporarily unavailable." });
@@ -350,7 +350,7 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).send("Invalid reference.");
     try {
       const order = (await readOrders()).find(item => item.reference === reference);
-      if (!order || order.status !== "paid" || order.paymentMethod) return res.status(403).send("Payment has not been confirmed or requires the temporary access password.");
+      if (!order || order.status !== "paid" || order.productId === "starter-bundle" || order.paymentMethod) return res.status(403).send("This order requires verified buyer access.");
       const file = DOWNLOADS[order.productId];
       if (!file) return res.status(404).send("Digital product not found.");
       res.set({ "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": 'attachment; filename="' + order.productId + '-renzera.txt"', "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" });
