@@ -64,6 +64,13 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     return orders[index];
   }
 
+  app.get("/api/store/private-templates", apiLimiter, auth, (_req, res) => {
+    res.set("Cache-Control", "no-store, private");
+    res.json({ templates: Object.entries(DOWNLOADS).map(([id, content]) => ({
+      id, name: PRODUCTS[id]?.name || id, content, updatedAt: "2027-01-02"
+    })) });
+  });
+
   app.get("/api/store/products", (_req, res) => {
     res.json({ currency: "PHP", products: Object.values(PRODUCTS).map(({ id, name, description, label, bullets }) => ({ id, name, description, price: label, bullets })) });
   });
