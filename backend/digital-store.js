@@ -160,8 +160,8 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
       const reference = String(req.body?.reference || "");
       const password = String(req.body?.password || "").trim();
       const duration = String(req.body?.duration || "3d");
-      const durations = { "1d": 24, "3d": 72, "7d": 168, "15d": 360, "30d": 720, lifetime: null };
-      if (!Object.prototype.hasOwnProperty.call(durations, duration)) return res.status(400).json({ error: "Choose a valid access duration." });
+      const durations = { "1d": 24, "3d": 72, "7d": 168, "15d": 360, "30d": 720, "24h": 24, "72h": 72, lifetime: null, custom: Number(req.body?.customHours) };
+      if (!Object.prototype.hasOwnProperty.call(durations, duration) || (duration === "custom" && (!Number.isInteger(durations.custom) || durations.custom < 1 || durations.custom > 8760))) return res.status(400).json({ error: "Choose a valid access duration. Custom hours must be between 1 and 8760." });
       if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
       if (password.length < 8 || password.length > 80) return res.status(400).json({ error: "Access password must be 8–80 characters." });
       const current = (await readOrders()).find(x => x.reference === reference);
@@ -181,6 +181,31 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     } catch (error) {
       console.error("Store access grant failed:", error.message);
       return res.status(502).json({ error: "Could not grant customer access." });
+    }
+  });
+
+  app.post("/api/store/admin/update-access", apiLimiter, auth, async (req, res) => {
+    try {
+      const reference = String(req.body?.reference || "");
+      const duration = String(req.body?.duration || "");
+      const customHours = Number(req.body?.customHours);
+      const durations = { "24h": 24, "72h": 72, "7d": 168, lifetime: null };
+      let hours = durations[duration];
+      if (duration === "custom") {
+        if (!Number.isInteger(customHours) || customHours < 1 || customHours > 8760) return res.status(400).json({ error: "Custom hours must be between 1 and 8760." });
+        hours = customHours;
+      } else if (!Object.prototype.hasOwnProperty.call(durations, duration)) {
+        return res.status(400).json({ error: "Choose a valid access duration." });
+      }
+      if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
+      const current = (await readOrders()).find(x => x.reference === reference);
+      if (!current || current.status !== "paid" || !current.accessPasswordHash) return res.status(404).json({ error: "Active customer access not found." });
+      const expiresAt = hours === null ? null : new Date(Date.now() + hours * 3600000).toISOString();
+      const updated = await patchOrder(reference, { accessDuration: duration, accessExpiresAt: expiresAt, accessUpdatedAt: new Date().toISOString() });
+      return res.json({ ok: true, reference, duration, expiresAt, status: updated.status });
+    } catch (error) {
+      console.error("Store access duration update failed:", error.message);
+      return res.status(502).json({ error: "Could not update customer access duration." });
     }
   });
 
