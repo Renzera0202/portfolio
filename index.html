@@ -541,7 +541,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
     <h2>Digital tools for your next step.</h2>
     <p>Practical VA prompts, job application resources, and workflow templates. One-time payment, instant digital access after payment confirmation.</p>
   </div>
-  <div class="store-trust"><span><i class="fa-solid fa-shield-halved"></i> Secure PayMongo checkout</span><span><i class="fa-solid fa-download"></i> Digital downloads</span><span><i class="fa-solid fa-tag"></i> One-time pricing · PHP</span></div>
+  <div class="store-trust"><span><i class="fa-solid fa-shield-halved"></i> GCash & UnionBank InstaPay</span><span><i class="fa-solid fa-download"></i> Manual payment verification</span><span><i class="fa-solid fa-tag"></i> One-time pricing · PHP</span></div>
   <div class="store-grid" id="store-products" aria-live="polite">
     <article class="store-card"><div class="store-card-top"><span class="store-badge">Starter</span><i class="fa-solid fa-wand-magic-sparkles"></i></div><h3>VA ChatGPT Prompt Pack</h3><p>25 practical prompts for email, admin, customer support, research, and client communication.</p><strong class="store-price">₱499</strong><ul><li>25 ready-to-customize prompts</li><li>Email and client communication</li><li>Admin and support workflows</li></ul><button class="store-buy" data-buy="va-prompts">Buy now <i class="fa-solid fa-arrow-right"></i></button></article>
     <article class="store-card"><div class="store-card-top"><span class="store-badge">Career</span><i class="fa-solid fa-briefcase"></i></div><h3>VA Job Application Kit</h3><p>Application templates and interview preparation for aspiring virtual assistants.</p><strong class="store-price">₱849</strong><ul><li>Cover letter and outreach templates</li><li>Interview answer framework</li><li>Application tracker</li></ul><button class="store-buy" data-buy="job-kit">Buy now <i class="fa-solid fa-arrow-right"></i></button></article>
@@ -549,7 +549,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
     <article class="store-card bundle"><div class="store-card-top"><span class="store-badge">Best value</span><i class="fa-solid fa-gift"></i></div><h3>Ultimate VA Starter Bundle</h3><p>All three resources combined in one practical VA starter bundle.</p><strong class="store-price">₱2,799</strong><ul><li>VA prompt pack</li><li>Job application kit</li><li>Workstation templates</li></ul><button class="store-buy" data-buy="starter-bundle">Buy bundle <i class="fa-solid fa-arrow-right"></i></button></article>
   </div>
   <div class="store-status" id="store-status" role="status" aria-live="polite" hidden></div>
-  <p class="store-disclaimer">Prices are in Philippine pesos (PHP). Checkout and payment options are provided by PayMongo. Digital access is enabled only after a verified payment notification is received.</p>
+  <p class="store-disclaimer">Prices are in Philippine pesos (PHP). Choose PayMongo checkout or manual GCash / UnionBank transfer. Manual transfers are reviewed before digital access is released.</p>
 </section>
 <div class="store-modal" id="store-modal" role="dialog" aria-modal="true" aria-labelledby="store-modal-title" aria-hidden="true">
   <div class="store-dialog">
@@ -558,7 +558,16 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
     <p id="store-selected-product">Choose a digital product to continue.</p>
     <label for="store-customer-name">Your name</label><input id="store-customer-name" autocomplete="name" maxlength="120" placeholder="Full name" required>
     <label for="store-customer-email">Email for your order</label><input id="store-customer-email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required>
+    <label for="store-payment-method">Payment method</label>
+    <select id="store-payment-method" class="field"><option value="paymongo">PayMongo · GCash / Maya / Card / QRPh</option><option value="gcash">GCash QR</option><option value="unionbank">UnionBank InstaPay QR</option></select>
+    <div id="store-manual-payment" hidden style="margin:12px 0;padding:14px;border:1px solid #e5e7eb;border-radius:14px;background:#f8fafc">
+      <strong id="store-qr-title">Scan to pay</strong><img id="store-payment-qr" alt="Selected payment QR code" style="display:block;width:min(100%,260px);height:auto;margin:12px auto;background:white;border-radius:12px;padding:8px">
+      <p id="store-payment-details" class="store-modal-note"></p>
+      <label for="store-payment-proof">Upload payment receipt screenshot</label><input id="store-payment-proof" type="file" accept="image/png,image/jpeg,image/webp">
+      <p class="store-modal-note">Pay the exact order amount. Your download unlocks only after the transfer is verified.</p>
+    </div>
     <button class="store-buy" id="store-checkout" type="button">Continue to PayMongo <i class="fa-solid fa-lock"></i></button>
+    <p class="store-modal-note" id="store-checkout-note">You will be redirected to PayMongo secure checkout.</p>
     <p class="store-modal-note">You will be redirected to PayMongo's secure hosted checkout. Do not close the page before checkout finishes.</p>
     <p class="store-error" id="store-error" role="alert"></p>
   </div>
@@ -572,6 +581,7 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
   <div class="demo-lower"><div class="demo-panel"><h3><i class="fa-regular fa-file-pdf"></i> Sample PDF documents</h3><div class="demo-doc"><div><strong>Service Agreement</strong><small>PDF-style preview · Sample contract</small></div><button type="button" data-demo-doc="contract">Preview</button></div><div class="demo-doc"><div><strong>Weekly Operations Report</strong><small>PDF-style preview · Sample report</small></div><button type="button" data-demo-doc="report">Preview</button></div></div><div class="demo-panel"><h3><i class="fa-solid fa-list-check"></i> SOP preview</h3><ul class="demo-sop"><li><i class="fa-solid fa-circle-check"></i> Review inbox and flag priority messages</li><li><i class="fa-solid fa-circle-check"></i> Confirm calendar changes and time zones</li><li><i class="fa-regular fa-circle"></i> Update lead pipeline and next actions</li><li><i class="fa-regular fa-circle"></i> Prepare weekly client summary</li></ul></div></div>
   <div class="demo-document-preview" id="demo-document-preview" aria-live="polite"><h3 id="demo-document-title"></h3><p id="demo-document-copy"></p></div>
 </div></div>
+<script src="./assets/payment-qr.js"></script>
 <script>
 (() => {
  // Static public portfolio enhancements: local timezone clocks and retainer estimate.
@@ -732,25 +742,41 @@ footer{text-align:center;padding:30px 0 8px;color:#9298a2;font-size:.7rem}
  const storeModal=$('store-modal'),storeStatus=$('store-status'),storeCheckout=$('store-checkout');
  function closeStoreModal(){storeModal?.classList.remove('open');storeModal?.setAttribute('aria-hidden','true');}
  function openStoreModal(id){
-  storeSelected=storeProducts.find(p=>p.id===id);if(!storeSelected)return;
+  storeSelected=storeProducts.find(p=>p.id===id);if(!storeSelected)return;paymentMethod.value="paymongo";$("store-payment-proof").value="";updateStorePayment();
   $('store-selected-product').textContent=storeSelected.name+' · '+storeSelected.price;
   $('store-error').textContent='';storeModal.classList.add('open');storeModal.setAttribute('aria-hidden','false');$('store-customer-name').focus();
  }
  document.querySelectorAll('[data-buy]').forEach(button=>button.addEventListener('click',()=>openStoreModal(button.dataset.buy)));
  $('store-modal-close')?.addEventListener('click',closeStoreModal);
  storeModal?.addEventListener('click',event=>{if(event.target===storeModal)closeStoreModal();});
+ const paymentMethod=$('store-payment-method'),manualBox=$('store-manual-payment');
+ function updateStorePayment(){
+  const method=paymentMethod?.value||'paymongo',manual=method!=='paymongo';
+  manualBox.hidden=!manual;
+  storeCheckout.innerHTML=manual?'Submit payment for review <i class="fa-solid fa-shield-check"></i>':'Continue to PayMongo <i class="fa-solid fa-lock"></i>';
+  $('store-checkout-note').textContent=manual?'Your order stays pending until the transfer is checked.':'You will be redirected to PayMongo secure checkout.';
+  if(manual){$('store-qr-title').textContent=method==='gcash'?'GCash QR':'UnionBank InstaPay QR';$('store-payment-qr').src=window.RENZERA_PAYMENT_QR?.[method]||'';$('store-payment-details').textContent=method==='gcash'?'GCash number: 0992 288 0302.':'UnionBank account: 109670552707 · Robert Corpuz.';}
+ }
+ paymentMethod?.addEventListener('change',updateStorePayment);
  $('store-checkout')?.addEventListener('click',async()=>{
   if(!storeSelected)return;
-  const name=$('store-customer-name').value.trim(),email=$('store-customer-email').value.trim();
+  const name=$('store-customer-name').value.trim(),email=$('store-customer-email').value.trim(),method=paymentMethod?.value||'paymongo';
   if(!name||!email||!$('store-customer-email').checkValidity()){$('store-error').textContent='Please enter your name and a valid email address.';return;}
-  storeCheckout.disabled=true;storeCheckout.textContent='Preparing secure checkout…';$('store-error').textContent='';
+  storeCheckout.disabled=true;storeCheckout.textContent=method==='paymongo'?'Preparing secure checkout…':'Submitting payment proof…';$('store-error').textContent='';
   try{
+   if(method!=='paymongo'){
+    const file=$('store-payment-proof').files?.[0];if(!file)throw new Error('Please upload your payment receipt screenshot.');
+    if(file.size>160*1024)throw new Error('Receipt must be 160 KB or smaller.');
+    const proofData=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Could not read receipt image.'));reader.readAsDataURL(file);});
+    const response=await fetch(API_BASE+'/api/store/manual-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({productId:storeSelected.id,name,email,method,proofData})});
+    const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not submit payment proof.');
+    closeStoreModal();storeStatus.hidden=false;storeStatus.textContent='Payment proof submitted. Order '+data.reference+' is pending manual verification. Your download will be available after approval.';return;
+   }
    const response=await fetch(API_BASE+'/api/store/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({productId:storeSelected.id,name,email})});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||'Could not start checkout.');
-   location.href=data.checkoutUrl;
-  }catch(error){$('store-error').textContent=error.message;storeCheckout.disabled=false;storeCheckout.innerHTML='Continue to PayMongo <i class="fa-solid fa-lock"></i>';}
+   const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not start checkout.');location.href=data.checkoutUrl;
+  }catch(error){$('store-error').textContent=error.message;storeCheckout.disabled=false;updateStorePayment();}
  });
+ updateStorePayment();
  async function checkStoreOrder(reference,attempt=0){
   if(!storeStatus)return;
   storeStatus.hidden=false;storeStatus.textContent='Checking payment confirmation for order '+reference+'…';
