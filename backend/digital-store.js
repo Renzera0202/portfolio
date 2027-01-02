@@ -140,6 +140,80 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     }
   });
 
+  app.get("/api/store/admin/orders", apiLimiter, auth, async (_req, res) => {
+    try {
+      const orders = (await readOrders()).filter(x => x.paymentMethod).map(x => ({
+        reference: x.reference, productId: x.productId, productName: x.productName, amount: x.amount,
+        name: x.name, email: x.email, paymentMethod: x.paymentMethod, status: x.status,
+        createdAt: x.createdAt, paidAt: x.paidAt || null, accessExpiresAt: x.accessExpiresAt || null
+      })).sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+      res.set("Cache-Control", "no-store, private");
+      return res.json({ orders });
+    } catch (error) {
+      console.error("Store admin orders failed:", error.message);
+      return res.status(502).json({ error: "Could not load store orders." });
+    }
+  });
+
+  app.post("/api/store/admin/grant", apiLimiter, auth, async (req, res) => {
+    try {
+      const reference = String(req.body?.reference || "");
+      const password = String(req.body?.password || "").trim();
+      const hours = Math.max(1, Math.min(168, Number(req.body?.hours) || 72));
+      if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
+      if (password.length < 8 || password.length > 80) return res.status(400).json({ error: "Access password must be 8–80 characters." });
+      const current = (await readOrders()).find(x => x.reference === reference);
+      if (!current || !current.paymentMethod) return res.status(404).json({ error: "Manual payment order not found." });
+      if (!["pending_review", "paid", "rejected"].includes(current.status)) return res.status(409).json({ error: "This order cannot be granted." });
+      const expiresAt = new Date(Date.now() + hours * 3600000).toISOString();
+      const updated = await patchOrder(reference, {
+        status: "paid", paidAt: current.paidAt || new Date().toISOString(),
+        accessPassword: password, accessExpiresAt: expiresAt, accessGrantedAt: new Date().toISOString(),
+        proofData: undefined, rejectedAt: undefined
+      });
+      return res.json({ ok: true, reference, email: updated.email, name: updated.name, productName: updated.productName, expiresAt, status: "paid" });
+    } catch (error) {
+      console.error("Store access grant failed:", error.message);
+      return res.status(502).json({ error: "Could not grant customer access." });
+    }
+  });
+
+  app.post("/api/store/admin/revoke", apiLimiter, auth, async (req, res) => {
+    try {
+      const reference = String(req.body?.reference || "");
+      if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
+      const current = (await readOrders()).find(x => x.reference === reference);
+      if (!current || !current.paymentMethod) return res.status(404).json({ error: "Manual payment order not found." });
+      await patchOrder(reference, { accessPassword: undefined, accessExpiresAt: new Date().toISOString(), status: "revoked" });
+      return res.json({ ok: true, reference, status: "revoked" });
+    } catch (error) {
+      console.error("Store access revoke failed:", error.message);
+      return res.status(502).json({ error: "Could not revoke customer access." });
+    }
+  });
+
+  app.post("/api/store/access/:reference", apiLimiter, async (req, res) => {
+    try {
+      const reference = String(req.params.reference || "");
+      const email = String(req.body?.email || "").trim().toLowerCase();
+      const password = String(req.body?.password || "");
+      if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
+      const order = (await readOrders()).find(x => x.reference === reference);
+      if (!order || order.status !== "paid" || !order.paymentMethod || !order.accessPassword ||
+          order.accessExpiresAt && Date.now() > Date.parse(order.accessExpiresAt) ||
+          email !== String(order.email || "").toLowerCase() || password !== order.accessPassword) {
+        return res.status(403).json({ error: "Access details are invalid, expired, or not yet approved." });
+      }
+      const content = DOWNLOADS[order.productId];
+      if (!content) return res.status(404).json({ error: "Purchased file not found." });
+      res.set("Cache-Control", "no-store, private");
+      return res.json({ productName: order.productName, filename: order.productId + "-renzera.txt", content });
+    } catch (error) {
+      console.error("Store customer access failed:", error.message);
+      return res.status(502).json({ error: "Could not verify access. Please try again." });
+    }
+  });
+
   app.get("/api/store/manual-orders", apiLimiter, auth, async (_req, res) => {
     try {
       const orders = (await readOrders()).filter(x => x.paymentMethod && x.status === "pending_review").map(x => ({
