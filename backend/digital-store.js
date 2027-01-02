@@ -200,9 +200,9 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
 
   const BUNDLE_FILES = {
     prompts: { id: "1tyRMvHY4QFprtTUAYIek_KniJR3Poj_M", name: "RENZERA_25_VA_Prompts.txt", mimeType: "text/plain" },
-    bundlePdf: { id: "1J733qfUfVJeZWURqBrzN2o32YAQ_Vlgx", name: "RENZERA_Ultimate_VA_Starter_Bundle.pdf", mimeType: "application/pdf" },
+    bundlePdf: { id: process.env.RENZERA_STORE_BUNDLE_PDF_FILE_ID || "", name: "RENZERA_Ultimate_VA_Starter_Bundle.pdf", mimeType: "application/pdf" },
     workstationHtml: { id: "1xYQQ9_LQIsU9BBrv5vj49TsPcNbmpjzc", name: "RENZERA_VA_Starter_Workstation.html", mimeType: "text/html" },
-    githubGuide: { id: "1pQnLhUVi6QrCNlp4Y3cV6gvBESQo8cyU", name: "RENZERA_GitHub_Setup_Guide.pdf", mimeType: "application/pdf" }
+    githubGuide: { id: process.env.RENZERA_STORE_GITHUB_GUIDE_FILE_ID || "", name: "RENZERA_GitHub_Setup_Guide.pdf", mimeType: "application/pdf" }
   };
 
   async function verifyBuyer(req) {
@@ -248,6 +248,7 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
       if (!file) return res.status(404).send("File not found.");
       const auth = await googleAuth();
       const drive = google.drive({ version: "v3", auth });
+      if (!file.id) return res.status(503).send("The PDF file mapping is not confirmed yet.");
       const meta = await drive.files.get({ fileId: file.id, fields: "id,name,mimeType,trashed" });
       if (meta.data.trashed) return res.status(404).send("File is unavailable.");
       const perms = await drive.permissions.list({ fileId: file.id, fields: "permissions(type,role,emailAddress)" });
