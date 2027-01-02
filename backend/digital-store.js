@@ -166,9 +166,12 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
       if (!current || !current.paymentMethod) return res.status(404).json({ error: "Manual payment order not found." });
       if (!["pending_review", "paid", "rejected"].includes(current.status)) return res.status(409).json({ error: "This order cannot be granted." });
       const expiresAt = new Date(Date.now() + hours * 3600000).toISOString();
+      const accessSalt = crypto.randomBytes(16).toString("hex");
+      const accessHash = crypto.scryptSync(password, accessSalt, 64).toString("hex");
       const updated = await patchOrder(reference, {
         status: "paid", paidAt: current.paidAt || new Date().toISOString(),
-        accessPassword: password, accessExpiresAt: expiresAt, accessGrantedAt: new Date().toISOString(),
+        accessPasswordHash: accessHash, accessPasswordSalt: accessSalt,
+        accessExpiresAt: expiresAt, accessGrantedAt: new Date().toISOString(),
         proofData: undefined, rejectedAt: undefined
       });
       return res.json({ ok: true, reference, email: updated.email, name: updated.name, productName: updated.productName, expiresAt, status: "paid" });
@@ -199,9 +202,13 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
       const password = String(req.body?.password || "");
       if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).json({ error: "Invalid order reference." });
       const order = (await readOrders()).find(x => x.reference === reference);
-      if (!order || order.status !== "paid" || !order.paymentMethod || !order.accessPassword ||
+      const suppliedHash = order?.accessPasswordSalt ? crypto.scryptSync(password, order.accessPasswordSalt, 64) : Buffer.alloc(64);
+      const storedHash = order?.accessPasswordHash && /^[a-f0-9]{128}$/i.test(order.accessPasswordHash)
+        ? Buffer.from(order.accessPasswordHash, "hex") : Buffer.alloc(64);
+      const passwordMatches = crypto.timingSafeEqual(suppliedHash, storedHash) && Boolean(order?.accessPasswordHash);
+      if (!order || order.status !== "paid" || !order.paymentMethod || !passwordMatches ||
           order.accessExpiresAt && Date.now() > Date.parse(order.accessExpiresAt) ||
-          email !== String(order.email || "").toLowerCase() || password !== order.accessPassword) {
+          email !== String(order.email || "").toLowerCase()) {
         return res.status(403).json({ error: "Access details are invalid, expired, or not yet approved." });
       }
       const content = DOWNLOADS[order.productId];
@@ -293,7 +300,7 @@ export function registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth }
     if (!/^RZ-[A-F0-9]{16}$/.test(reference)) return res.status(400).send("Invalid reference.");
     try {
       const order = (await readOrders()).find(item => item.reference === reference);
-      if (!order || order.status !== "paid") return res.status(403).send("Payment has not been confirmed yet.");
+      if (!order || order.status !== "paid" || order.paymentMethod) return res.status(403).send("Payment has not been confirmed or requires the temporary access password.");
       const file = DOWNLOADS[order.productId];
       if (!file) return res.status(404).send("Digital product not found.");
       res.set({ "Content-Type": "text/plain; charset=utf-8", "Content-Disposition": 'attachment; filename="' + order.productId + '-renzera.txt"', "Cache-Control": "no-store, private", "X-Content-Type-Options": "nosniff" });
