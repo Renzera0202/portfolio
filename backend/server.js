@@ -641,11 +641,12 @@ app.get("/auth/google/callback", async (req, res) => {
       userInfo.data.email || ""
     ).toLowerCase();
 
-    const allowedEmail = requireEnv(
-      "GOOGLE_ALLOWED_EMAIL"
-    ).toLowerCase();
+    const allowedEmails = requireEnv("GOOGLE_ALLOWED_EMAIL")
+      .split(",")
+      .map(value => value.trim().toLowerCase())
+      .filter(Boolean);
 
-    if (!email || email !== allowedEmail) {
+    if (!email || !allowedEmails.includes(email)) {
       return res.status(403).send(
         "This Google account is not authorized for this portfolio."
       );
@@ -766,10 +767,12 @@ function googleSession(req, res, next) {
       }
     );
 
-    if (
-      req.googleSession.email !==
-      requireEnv("GOOGLE_ALLOWED_EMAIL").toLowerCase()
-    ) {
+    const allowedEmails = requireEnv("GOOGLE_ALLOWED_EMAIL")
+      .split(",")
+      .map(value => value.trim().toLowerCase())
+      .filter(Boolean);
+
+    if (!allowedEmails.includes(String(req.googleSession.email || "").toLowerCase())) {
       throw new Error("Not authorized");
     }
 
