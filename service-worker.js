@@ -1,4 +1,4 @@
-const CACHE="renzera-workstation-shell-v3";
+const CACHE="renzera-workstation-shell-v4";
 const SHELL=["./workstation.html","./workstation.js","./workstation-leads.js","./workstation-extra.js","./workstation-time.js","./workstation-suite.js","./workstation-crm.js","./workstation-automation.js","./workstation-design.js","./workstation-phase5.js","./workstation-phase6.js","./workstation-phase7.js","./assets/workstation-icon.svg","./manifest.webmanifest","./client-portal.html","./client-portal.js","./workstation-advanced.js","./sign-contract.html","./sign-contract.js"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
