@@ -2102,7 +2102,7 @@ app.post("/api/client-center/download", clientDownloadLimiter, (req, res) => {
   return res.send(file);
 });
 
-registerDigitalStoreRoutes(app, { apiLimiter, googleAuth });
+registerDigitalStoreRoutes(app, { apiLimiter, googleAuth, auth });
 registerAdvancedWorkstationRoutes(app, { apiLimiter, auth, googleAuth, workstationDriveFile, readDriveJson, saveDriveJson, hashClientPassword, ensureDailyDriveBackup });
 registerAiAssistantRoutes(app, { apiLimiter, auth });
 
